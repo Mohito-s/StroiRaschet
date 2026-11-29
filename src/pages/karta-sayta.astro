@@ -1,0 +1,203 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Breadcrumbs from '../components/common/Breadcrumbs.astro';
+import { ARTICLES_LIST } from '../data/articles';
+
+const breadcrumbs = [
+  { name: 'Карта сайта', item: '/karta-sayta/' }
+];
+
+const sections = [
+  {
+    title: '1. Нулевой цикл и фундамент',
+    items: [
+      { href: '/kalkulyatory/kalkulyator-betona/', name: 'Калькулятор бетона для фундамента', norm: 'ГОСТ 7473-2010', desc: 'Расчёт кубатуры ленточного, плитного и свайно-ростверкового фундаментов.' },
+      { href: '/kalkulyatory/kalkulyator-armatury/', name: 'Калькулятор арматуры для фундамента', norm: 'СП 63.13330.2018', desc: 'Погонная длина, диаметры, вес и количество нахлёстов арматурного каркаса.' },
+      { href: '/kalkulyatory/kalkulyator-glubiny-promerzaniya/', name: 'Калькулятор глубины промерзания грунта', norm: 'СП 22.13330.2016', desc: 'Нормативная глубина зимнего промерзания по климатическим зонам РФ.' },
+      { href: '/kalkulyatory/kalkulyator-septika/', name: 'Калькулятор объема септика и дренажа', norm: 'СП 32.13330.2018', desc: 'Трёхсуточный объём стоков на семью, секционирование и бетонные кольца.' }
+    ]
+  },
+  {
+    title: '2. Стены и перекрытия',
+    items: [
+      { href: '/kalkulyatory/kalkulyator-kirpicha/', name: 'Калькулятор кирпичной кладки', norm: 'ГОСТ 530-2012', desc: 'Количество рядового и облицовочного кирпича с вычетом проемов и раствором.' },
+      { href: '/kalkulyatory/kalkulyator-gazobetona/', name: 'Калькулятор газобетонных блоков', norm: 'ГОСТ 31360-2007', desc: 'Кубатура блоков D300–D600, клей, полиуретановая пена, армирование и поддоны.' },
+      { href: '/kalkulyatory/kalkulyator-pilomaterialov/', name: 'Калькулятор пиломатериалов', norm: 'ГОСТ 8486-86', desc: 'Перевод досок и бруса из штук в кубы, расчёт веса и площади обшивки.' }
+    ]
+  },
+  {
+    title: '3. Кровля и стропильная система',
+    items: [
+      { href: '/kalkulyatory/kalkulyator-krovli/', name: 'Калькулятор площади кровли и материалов', norm: 'СП 17.13330.2017', desc: 'Односкатная, двускатная и вальмовая крыша, металлочерепица, мембрана и планки.' },
+      { href: '/kalkulyatory/kalkulyator-snegovoy-nagruzki/', name: 'Калькулятор снеговой нагрузки на стропила', norm: 'СП 20.13330.2016', desc: 'Давление снежной шапки по снеговым зонам I–VIII с учётом уклона скатов.' }
+    ]
+  },
+  {
+    title: '4. Утепление, стяжка и отделка',
+    items: [
+      { href: '/kalkulyatory/kalkulyator-utepleniya/', name: 'Калькулятор утепления стен (ГСОП)', norm: 'СП 50.13330.2012', desc: 'Толщина минеральной ваты или пенополистирола по теплосопротивлению.' },
+      { href: '/kalkulyatory/kalkulyator-gipsokartona/', name: 'Калькулятор гипсокартона и профилей', norm: 'СП 163.1325800.2014', desc: 'Каркас перегородок С 111/112, фальшстен и потолков, профили ПН/ПС, подвесы и саморезы.' },
+      { href: '/kalkulyatory/kalkulyator-styazhki/', name: 'Калькулятор стяжки пола', norm: 'СП 29.13330.2011', desc: 'Пескобетон М300, наливной пол, мешки, демпферная лента и армирующая сетка.' },
+      { href: '/kalkulyatory/kalkulyator-shtukaturki/', name: 'Калькулятор штукатурки стен по маякам', norm: 'СП 71.13330.2017', desc: 'Гипсовая смесь Rotband и цементный раствор, маяки 6/10 мм, грунтовка.' },
+      { href: '/kalkulyatory/kalkulyator-shpaklevki/', name: 'Калькулятор шпаклёвки стен и потолков', norm: 'СП 71.13330.2017', desc: 'Финишная шпаклёвка под обои и покраску: классы Q1–Q4, сухие смеси, пасты и сетки.' },
+      { href: '/kalkulyatory/kalkulyator-plitki/', name: 'Калькулятор плитки, клея и затирки', norm: 'СП 71.13330.2017', desc: 'Керамогранит, зуб шпателя 4–12 мм, эпоксидная затирка и зажимы СВП.' },
+      { href: '/kalkulyatory/kalkulyator-lestnicy/', name: 'Калькулятор межэтажной лестницы', norm: 'СП 55.13330.2016', desc: 'Формула Блонделя 2h + s = 63 см, угол наклона марша и проверка прохода.' }
+    ]
+  },
+  {
+    title: '5. Инженерные сети',
+    items: [
+      { href: '/kalkulyatory/kalkulyator-ventilyacii/', name: 'Калькулятор воздухообмена и вентиляции', norm: 'СП 60.13330.2020', desc: 'Нормы притока и вытяжки для жилых комнат, сечение вентканалов.' },
+      { href: '/kalkulyatory/kalkulyator-secheniya-kabelya/', name: 'Калькулятор сечения кабеля по мощности', norm: 'ПУЭ-7', desc: 'Подбор сечения медных жил ВВГнг, проверка по длине и падению напряжения.' }
+    ]
+  }
+];
+
+const generalPages = [
+  { href: '/', name: 'Главная страница портала' },
+  { href: '/kalkulyatory/', name: 'Каталог всех 18 строительных калькуляторов' },
+  { href: '/stati/', name: 'Инженерные статьи и руководства (База знаний E-E-A-T)' },
+  { href: '/normy/', name: 'Справочник строительных норм (СП, ГОСТ, ПУЭ)' },
+  { href: '/o-proekte/', name: 'О проекте «СтройРасчёт» и методологии вычислений' },
+  { href: '/partner/', name: 'Партнёрская программа для производителей и баз' },
+  { href: '/kontakty/', name: 'Контакты и форма обратной связи' },
+  { href: '/politika-konfidencialnosti/', name: 'Политика конфиденциальности и защита данных' },
+  { href: '/otkaz-ot-otvetstvennosti/', name: 'Отказ от ответственности (дисклеймер)' }
+];
+---
+
+<BaseLayout
+  title="Карта сайта — каталог строительных калькуляторов СтройРасчёт"
+  description="Полная карта сайта строительного портала СтройРасчёт: навигация по всем 18 строительным калькуляторам, инженерным нормативам и разделам."
+  breadcrumbs={breadcrumbs}
+>
+  <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 flex-grow">
+    <Breadcrumbs items={breadcrumbs} />
+
+    <header class="mt-4 mb-10">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[var(--surface)] border border-[var(--border)] text-xs text-[var(--accent)] font-semibold mb-3">
+        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+        <span>Навигационный индекс портала</span>
+      </div>
+      <h1 class="text-3xl sm:text-4xl font-extrabold text-[var(--text)] tracking-tight mb-3">
+        Карта сайта «СтройРасчёт»
+      </h1>
+      <p class="text-base text-[var(--text-muted)] max-w-3xl leading-relaxed">
+        Полный каталог инженерных калькуляторов, строительных стандартов и информационных разделов для быстрого доступа с любого устройства.
+      </p>
+    </header>
+
+    {/* Calculators by Stage */}
+    <div class="space-y-8 mb-12">
+      <h2 class="text-2xl font-bold text-[var(--text)] border-b border-[var(--border)] pb-3">
+        Строительные калькуляторы по этапам
+      </h2>
+
+      {sections.map((section) => (
+        <section class="glass-card rounded-2xl p-6 border border-[var(--border)] space-y-4">
+          <h3 class="text-lg font-bold text-[var(--text)] flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-[var(--accent)]"></span>
+            {section.title}
+          </h3>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            {section.items.map((item) => (
+              <a
+                href={item.href}
+                class="p-4 rounded-xl bg-[var(--surface)] hover:bg-[var(--surface-hover)] border border-[var(--border)] hover:border-[var(--accent)] transition-all group flex flex-col justify-between"
+              >
+                <div>
+                  <div class="flex items-center justify-between gap-2 mb-1.5">
+                    <span class="text-xs font-mono font-bold text-[var(--accent)]">
+                      {item.norm}
+                    </span>
+                    <span class="text-xs text-[var(--text-muted)] group-hover:text-[var(--accent)] transition-transform group-hover:translate-x-1">
+                      →
+                    </span>
+                  </div>
+                  <div class="text-sm font-bold text-[var(--text)] group-hover:text-[var(--accent)] transition-colors mb-1">
+                    {item.name}
+                  </div>
+                  <p class="text-xs text-[var(--text-muted)] leading-relaxed">
+                    {item.desc}
+                  </p>
+                </div>
+              </a>
+            ))}
+          </div>
+        </section>
+      ))}
+    </div>
+
+    {/* Engineering Articles Section */}
+    <div class="glass-card rounded-2xl p-6 border border-[var(--border)] space-y-4 mb-8">
+      <div class="flex items-center justify-between border-b border-[var(--border)] pb-3">
+        <h2 class="text-xl font-bold text-[var(--text)]">
+          Инженерные статьи и руководства E-E-A-T
+        </h2>
+        <a href="/stati/" class="text-xs text-[var(--accent)] hover:underline font-bold">
+          Все статьи →
+        </a>
+      </div>
+      <ul class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        {ARTICLES_LIST.map((art) => (
+          <li>
+            <a
+              href={`/stati/${art.slug}/`}
+              class="p-3.5 rounded-xl bg-[var(--surface)] hover:bg-[var(--surface-hover)] border border-[var(--border)] hover:border-[var(--accent)] transition-all flex flex-col justify-between group"
+            >
+              <div class="space-y-1">
+                <span class="text-[10px] font-mono font-bold text-[var(--accent)]">
+                  {art.normCode}
+                </span>
+                <div class="text-xs sm:text-sm font-bold text-[var(--text)] group-hover:text-[var(--accent)] transition-colors leading-snug">
+                  {art.title}
+                </div>
+              </div>
+              <span class="text-[10px] text-[var(--text-muted)] mt-2 block">
+                ⏱ {art.readingTimeMin} мин • {art.author.name}
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+
+    {/* Information and Legal Pages */}
+    <div class="glass-card rounded-2xl p-6 border border-[var(--border)] space-y-4 mb-10">
+      <h2 class="text-xl font-bold text-[var(--text)] border-b border-[var(--border)] pb-3">
+        Информационные и юридические разделы
+      </h2>
+      <ul class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        {generalPages.map((page) => (
+          <li>
+            <a
+              href={page.href}
+              class="p-3 rounded-xl bg-[var(--surface)] hover:bg-[var(--surface-hover)] border border-[var(--border)] text-xs sm:text-sm font-semibold text-[var(--text)] hover:text-[var(--accent)] transition-colors flex items-center justify-between group"
+            >
+              <span>{page.name}</span>
+              <span class="text-[var(--text-muted)] group-hover:text-[var(--accent)] group-hover:translate-x-1 transition-all">→</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+
+    {/* Machine XML Sitemap link for bots & webmasters */}
+    <div class="p-4 rounded-2xl bg-[var(--surface-hover)] border border-[var(--border)] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-[var(--text-muted)]">
+      <div>
+        <span class="font-bold text-[var(--text)] block mb-0.5">Машиночитаемый XML Sitemap для поисковых систем:</span>
+        <span>Используется поисковыми роботами Яндекс и Google для актуализации поисковой выдачи.</span>
+      </div>
+      <a
+        href="/sitemap-index.xml"
+        target="_blank"
+        rel="noopener noreferrer"
+        data-astro-reload
+        class="shrink-0 px-3.5 py-2 rounded-xl bg-[var(--surface)] border border-[var(--border)] hover:border-[var(--accent)] text-[var(--text)] hover:text-[var(--accent)] font-mono text-xs font-bold transition-all"
+      >
+        sitemap-index.xml ↗
+      </a>
+    </div>
+  </div>
+</BaseLayout>

@@ -1,0 +1,112 @@
+﻿---
+import CalculatorLayout from '../../layouts/CalculatorLayout.astro';
+import { ShtukaturkaCalculator } from '../../components/calculators/ShtukaturkaCalculator';
+import { NORMATIVE_REGISTRY } from '../../data/norms';
+
+const normData = NORMATIVE_REGISTRY['kalkulyator-shtukaturki'];
+
+const faq = [
+  {
+    question: 'Какой расход штукатурки Knauf Rotband на 1 м²?',
+    answer: 'Базовый нормативный расход гипсовой штукатурки Knauf Ротбанд составляет 8.5 кг сухой смеси на 1 м² поверхности при толщине слоя 10 мм. При среднем слое 15 мм расход составит около 12.8 кг/м² (с учетом строительного запаса 5% — около 13.5 кг/м²).'
+  },
+  {
+    question: 'Чем отличается гипсовая штукатурка от цементной?',
+    answer: 'Гипсовые смеси (Ротбанд, Волма) применяются только внутри сухих отапливаемых помещений (комнаты, коридоры). Они легче, пластичнее, быстрее сохнут и не дают усадки. Цементные смеси (Knauf Unterputz, Ceresit CT 24) влагостойки и морозостойки — они незаменимы для санузлов, ванных комнат, неотапливаемых подвалов и фасадов, но имеют расход около 16–17 кг/м² на 10 мм слоя.'
+  },
+  {
+    question: 'Когда обязательно использовать штукатурную сетку?',
+    answer: 'Согласно СП 71.13330.2017 (п. 7.2.14), армирующая щелочестойкая стеклосетка обязательна при толщине штукатурного слоя более 20 мм, а также на стыках разнородных материалов (например, кирпич и бетон, газоблок и монолитные перемычки).'
+  },
+  {
+    question: 'Какой шаг установки маяков рекомендуется?',
+    answer: 'Оптимальный шаг маяков составляет на 20–30 см меньше рабочей длины используемого правила. Для правила 1.5 м маяки монтируются с шагом 1.2–1.3 м; для правила 2.0 м — с шагом 1.5–1.7 м.'
+  }
+];
+
+const related = [
+  { href: '/kalkulyatory/kalkulyator-styazhki/', title: 'Калькулятор стяжки пола', norm: 'СП 29.13330.2011' },
+  { href: '/kalkulyatory/kalkulyator-plitki/', title: 'Калькулятор плитки и затирки', norm: 'СП 71.13330.2017' },
+  { href: '/kalkulyatory/kalkulyator-gazobetona/', title: 'Калькулятор газобетона', norm: 'ГОСТ 31360-2007' },
+  { href: '/kalkulyatory/kalkulyator-kirpicha/', title: 'Калькулятор кирпичной кладки', norm: 'ГОСТ 530-2012' },
+  { href: '/kalkulyatory/kalkulyator-utepleniya/', title: 'Калькулятор утепления стен', norm: 'СП 50.13330.2012' }
+].filter(r => !r.href.includes('kalkulyator-shtukaturki')).slice(0, 6);
+---
+
+<CalculatorLayout
+  calculatorId="kalkulyator-shtukaturki"
+  h1="Калькулятор штукатурки стен онлайн"
+  title="Калькулятор штукатурки стен онлайн — расчёт по СП 71.13330.2017"
+  description="Инженерный расчёт штукатурки стен по маякам по СП 71.13330.2017 и ГОСТ 31377-2008. Точный расчёт мешков Rotband, цементных смесей, маяков и грунта."
+  lead="Инженерный калькулятор вычисляет расход сухих штукатурных смесей (гипсовых и цементных), количество мешков, штукатурных маяков и грунтовки по правилам СП 71.13330.2017."
+  tldr="Точный расчёт мешков штукатурки по фактической площади и средней толщине слоя маяков с проверкой допустимых слоев и расходом воды."
+  updatedAt="2026-11-17"
+  norms={normData.normativeBasis}
+  faq={faq}
+  relatedCalculators={related}
+>
+  <div slot="calculator">
+    <ShtukaturkaCalculator client:load />
+  </div>
+
+  <div slot="expert-content" class="space-y-6">
+    <h2 class="text-2xl font-bold text-[var(--text)] tracking-tight">
+      Методика инженерного расчёта штукатурки стен по СП 71.13330.2017
+    </h2>
+    <p>
+      Штукатурные работы регламентируются требованиями <strong>СП 71.13330.2017 («Изоляционные и отделочные покрытия»)</strong>, а также стандартами на сухие строительные смеси <strong>ГОСТ 31377-2008</strong> (гипсовые) и <strong>ГОСТ 33083-2014</strong> (цементные).
+    </p>
+
+    <h3 class="text-lg font-bold text-[var(--text)]">1. Расчёт средней толщины слоя по маякам</h3>
+    <p>
+      Стены редко бывают строго вертикальными. Чтобы вычислить среднюю толщину штукатурного слоя, замеряют отклонение стены от вертикали отвесом или построителем плоскостей в нескольких контрольных точках:
+    </p>
+    <div class="p-4 rounded-2xl bg-[var(--surface-hover)] border border-[var(--border)] font-mono text-sm">
+      T_средняя = (T_мин + T_макс) / 2 + толщина_маяка (6 или 10 мм)
+    </div>
+    <p class="text-sm text-[var(--text-muted)]">
+      При правильной установке маяков минимальный слой на выступающих участках составляет 5–6 мм (скрывает гребень маяка).
+    </p>
+
+    <h3 class="text-lg font-bold text-[var(--text)]">2. Нормы расхода материалов</h3>
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-xs sm:text-sm border-collapse">
+        <thead>
+          <tr class="border-b border-[var(--border)] text-[var(--text-muted)]">
+            <th class="py-2.5 pr-4 font-bold">Тип штукатурки</th>
+            <th class="py-2.5 px-4 font-bold">Расход на 1 м² при 10 мм</th>
+            <th class="py-2.5 px-4 font-bold">Стандартный мешок</th>
+            <th class="py-2.5 pl-4 font-bold">Водопотребность</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-[var(--border)] text-[var(--text)]">
+          <tr>
+            <td class="py-2.5 pr-4 font-semibold">Гипсовая (Knauf Rotband)</td>
+            <td class="py-2.5 px-4 font-mono font-bold text-[var(--accent)]">8.5 кг</td>
+            <td class="py-2.5 px-4 font-mono">30 кг</td>
+            <td class="py-2.5 pl-4 font-mono">0.60–0.65 л/кг</td>
+          </tr>
+          <tr>
+            <td class="py-2.5 pr-4 font-semibold">Цементная (Unterputz / CT 24)</td>
+            <td class="py-2.5 px-4 font-mono font-bold text-[var(--accent)]">16.5 кг</td>
+            <td class="py-2.5 px-4 font-mono">25 кг</td>
+            <td class="py-2.5 pl-4 font-mono">0.18–0.22 л/кг</td>
+          </tr>
+          <tr>
+            <td class="py-2.5 pr-4 font-semibold">Цементно-известковая</td>
+            <td class="py-2.5 px-4 font-mono font-bold text-[var(--accent)]">14.0 кг</td>
+            <td class="py-2.5 px-4 font-mono">25 кг</td>
+            <td class="py-2.5 pl-4 font-mono">0.22–0.26 л/кг</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 class="text-lg font-bold text-[var(--text)]">3. Допуски плоскостности по СП 71.13330.2017</h3>
+    <ul class="list-disc pl-5 space-y-1.5 text-xs sm:text-sm text-[var(--text-muted)]">
+      <li><strong>Простая штукатурка:</strong> отклонение по вертикали не более 3 мм на 1 м, не более 3 неровностей глубиной до 3 мм на 2-метровое правило.</li>
+      <li><strong>Улучшенная штукатурка:</strong> отклонение по вертикали не более 2 мм на 1 м, не более 2 неровностей глубиной до 2 мм на 2 м правила.</li>
+      <li><strong>Высококачественная штукатурка:</strong> отклонение по вертикали не более 1 мм на 1 м, не более 2 неровностей глубиной до 1 мм на 2 м правила.</li>
+    </ul>
+  </div>
+</CalculatorLayout>

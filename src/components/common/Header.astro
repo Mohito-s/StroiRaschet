@@ -1,0 +1,521 @@
+---
+import { SITE_NAME } from '../../config/site';
+import { THEME_PRESETS } from '../../config/theme';
+
+const presets = Object.values(THEME_PRESETS);
+const currentPath = Astro.url.pathname;
+
+const isCalcsActive = currentPath.startsWith('/kalkulyatory');
+const isArticlesActive = currentPath.startsWith('/stati');
+const isNormsActive = currentPath.startsWith('/normy');
+const isAboutActive = currentPath.startsWith('/o-proekte');
+
+// Категории для масштабируемого Мега-Меню «Калькуляторы»
+const calculatorCategories = [
+  {
+    id: 'fundament',
+    title: '1. Нулевой цикл и фундамент',
+    icon: '🏗️',
+    items: [
+      { name: 'Бетон для фундамента', href: '/kalkulyatory/kalkulyator-betona/', norm: 'ГОСТ 7473' },
+      { name: 'Арматурный каркас', href: '/kalkulyatory/kalkulyator-armatury/', norm: 'СП 63' },
+      { name: 'Глубина промерзания', href: '/kalkulyatory/kalkulyator-glubiny-promerzaniya/', norm: 'СП 22' },
+      { name: 'Септик и очистные', href: '/kalkulyatory/kalkulyator-septika/', norm: 'СП 32' },
+    ]
+  },
+  {
+    id: 'steny',
+    title: '2. Стены и перекрытия',
+    icon: '🧱',
+    items: [
+      { name: 'Кирпичная кладка стен', href: '/kalkulyatory/kalkulyator-kirpicha/', norm: 'ГОСТ 530' },
+      { name: 'Газобетонные блоки', href: '/kalkulyatory/kalkulyator-gazobetona/', norm: 'ГОСТ 31360' },
+      { name: 'Пиломатериалы (доска, брус)', href: '/kalkulyatory/kalkulyator-pilomaterialov/', norm: 'ГОСТ 8486' },
+    ]
+  },
+  {
+    id: 'krovlya',
+    title: '3. Кровля и стропила',
+    icon: '🏠',
+    items: [
+      { name: 'Геометрическая площадь кровли', href: '/kalkulyatory/kalkulyator-krovli/', norm: 'СП 17' },
+      { name: 'Снеговая нагрузка на стропила', href: '/kalkulyatory/kalkulyator-snegovoy-nagruzki/', norm: 'СП 20' },
+    ]
+  },
+  {
+    id: 'otdelka',
+    title: '4. Утепление и отделка',
+    icon: '🎨',
+    items: [
+      { name: 'Цементная стяжка пола', href: '/kalkulyatory/kalkulyator-styazhki/', norm: 'СП 29' },
+      { name: 'Штукатурка стен по маякам', href: '/kalkulyatory/kalkulyator-shtukaturki/', norm: 'СП 71' },
+      { name: 'Шпаклёвка стен (Q1–Q4)', href: '/kalkulyatory/kalkulyator-shpaklevki/', norm: 'СП 71' },
+      { name: 'Гипсокартон и каркас (ГКЛ)', href: '/kalkulyatory/kalkulyator-gipsokartona/', norm: 'СП 163' },
+      { name: 'Плитка и эпоксидная затирка', href: '/kalkulyatory/kalkulyator-plitki/', norm: 'СП 71' },
+      { name: 'Эргономика лестницы', href: '/kalkulyatory/kalkulyator-lestnicy/', norm: 'СП 55' },
+      { name: 'Теплоизоляция стен (ГСОП)', href: '/kalkulyatory/kalkulyator-utepleniya/', norm: 'СП 50' },
+    ]
+  },
+  {
+    id: 'inzheneriya',
+    title: '5. Инженерные сети',
+    icon: '⚡',
+    items: [
+      { name: 'Сечение медного кабеля', href: '/kalkulyatory/kalkulyator-secheniya-kabelya/', norm: 'ПУЭ-7' },
+      { name: 'Вентиляция и воздухообмен', href: '/kalkulyatory/kalkulyator-ventilyacii/', norm: 'СП 60' },
+    ]
+  }
+];
+---
+
+<header class="sticky top-0 z-40 w-full border-b border-[var(--border)] bg-[var(--surface)]/95 backdrop-blur-xl transition-all">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-3">
+    <!-- 1. Brand Logo -->
+    <a
+      href="/"
+      class="flex items-center gap-2.5 sm:gap-3 group focus:outline-none focus:ring-2 focus:ring-[var(--accent)] rounded-lg p-0.5 sm:p-1 shrink-0"
+      title={`${SITE_NAME} — на главную`}
+    >
+      <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-[8px] sm:rounded-[10px] bg-transparent border border-[var(--border)] flex items-center justify-center group-hover:border-[var(--accent)] transition-colors">
+        <svg class="w-5 h-5 sm:w-7 sm:h-7 transition-transform group-hover:scale-105" width="28" height="28" viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <g fill="var(--accent)">
+            <rect x="17" y="2" width="6" height="6" rx="1.5"/>
+            <rect x="9.5" y="9.5" width="6" height="6" rx="1.5"/>
+            <rect x="17" y="9.5" width="6" height="6" rx="1.5"/>
+            <rect x="24.5" y="9.5" width="6" height="6" rx="1.5"/>
+            <rect x="2" y="17" width="6" height="6" rx="1.5"/>
+            <rect x="9.5" y="17" width="6" height="6" rx="1.5"/>
+            <rect x="17" y="17" width="6" height="6" rx="1.5"/>
+            <rect x="24.5" y="17" width="6" height="6" rx="1.5"/>
+            <rect x="32" y="17" width="6" height="6" rx="1.5"/>
+            <rect x="9.5" y="24.5" width="6" height="6" rx="1.5"/>
+            <rect x="24.5" y="24.5" width="6" height="6" rx="1.5"/>
+            <rect x="9.5" y="32" width="6" height="6" rx="1.5"/>
+            <rect x="24.5" y="32" width="6" height="6" rx="1.5"/>
+          </g>
+          <rect x="17" y="24.5" width="6" height="6" rx="1.5" fill="#ff9f43"/>
+        </svg>
+      </div>
+      <div class="flex flex-col">
+        <span class="text-base sm:text-lg font-bold tracking-tight text-[var(--text)] group-hover:text-[var(--accent)] transition-colors leading-tight">
+          {SITE_NAME}
+        </span>
+        <span class="text-[9px] sm:text-[10px] text-[var(--text-muted)] font-medium tracking-wide uppercase">
+          Инженерные расчёты
+        </span>
+      </div>
+    </a>
+
+    <!-- 2. Desktop Navigation: Minimal, Fixed & Scalable -->
+    <nav class="hidden md:flex items-center gap-1.5" aria-label="Основная навигация">
+      <!-- Mega-Menu Dropdown: Калькуляторы -->
+      <div class="relative" id="mega-menu-container">
+        <button
+          type="button"
+          id="mega-menu-btn"
+          class:list={[
+            'px-3.5 py-2 rounded-xl text-sm font-medium transition-all min-h-[40px] inline-flex items-center gap-1.5 cursor-pointer',
+            isCalcsActive
+              ? 'text-[var(--accent)] bg-[var(--surface-hover)] border border-[var(--border)] font-semibold'
+              : 'text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-hover)]'
+          ]}
+          aria-expanded="false"
+          aria-haspopup="true"
+        >
+          <span>Калькуляторы</span>
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            class="w-3.5 h-3.5 transition-transform duration-200"
+            id="mega-menu-chevron"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <path d="m6 9 6 6 6-6"/>
+          </svg>
+        </button>
+
+        <!-- Scalable Mega-Menu Panel -->
+        <div
+          id="mega-menu-panel"
+          class="hidden absolute top-full left-0 mt-2 w-[760px] glass-card rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-2xl p-5 z-50 transform transition-all duration-200 opacity-0 scale-95 origin-top-left"
+          role="region"
+          aria-label="Каталог калькуляторов"
+        >
+          <div class="grid grid-cols-3 gap-5">
+            {calculatorCategories.map((cat) => (
+              <div class="space-y-2">
+                <div class="flex items-center gap-1.5 pb-1 border-b border-[var(--border)] text-xs font-bold text-[var(--text)]">
+                  <span>{cat.icon}</span>
+                  <span class="truncate">{cat.title}</span>
+                </div>
+                <ul class="space-y-1">
+                  {cat.items.map((item) => (
+                    <li>
+                      <a
+                        href={item.href}
+                        class="group flex items-center justify-between gap-1.5 py-1 px-1.5 rounded-lg text-xs text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-hover)] transition-colors"
+                      >
+                        <span class="truncate group-hover:text-[var(--accent)] transition-colors">{item.name}</span>
+                        <span class="text-[9px] font-mono text-[var(--text-muted)] shrink-0 opacity-70 group-hover:opacity-100">{item.norm}</span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+
+          <!-- Mega-Menu Footer -->
+          <div class="mt-4 pt-3 border-t border-[var(--border)] flex items-center justify-between text-xs">
+            <span class="text-[var(--text-muted)]">
+              Все 18 калькуляторов основаны на актуальных нормах СП и ГОСТ
+            </span>
+            <a
+              href="/kalkulyatory/"
+              class="font-semibold text-[var(--accent)] hover:underline inline-flex items-center gap-1"
+            >
+              <span>Смотреть каталог с фильтрами</span>
+              <span>→</span>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Фиксированная кнопка «Статьи» (НИКОГДА НЕ ИСЧЕЗАЕТ) -->
+      <a
+        href="/stati/"
+        class:list={[
+          'px-3.5 py-2 rounded-xl text-sm font-medium transition-all min-h-[40px] inline-flex items-center',
+          isArticlesActive
+            ? 'text-[var(--accent)] bg-[var(--surface-hover)] border border-[var(--border)] font-semibold'
+            : 'text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-hover)]'
+        ]}
+      >
+        Статьи
+      </a>
+
+      <!-- Нормативы СП/ГОСТ -->
+      <a
+        href="/normy/"
+        class:list={[
+          'px-3.5 py-2 rounded-xl text-sm font-medium transition-all min-h-[40px] inline-flex items-center',
+          isNormsActive
+            ? 'text-[var(--accent)] bg-[var(--surface-hover)] border border-[var(--border)] font-semibold'
+            : 'text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-hover)]'
+        ]}
+      >
+        Нормативы СП/ГОСТ
+      </a>
+
+      <!-- О проекте -->
+      <a
+        href="/o-proekte/"
+        class:list={[
+          'px-3.5 py-2 rounded-xl text-sm font-medium transition-all min-h-[40px] inline-flex items-center',
+          isAboutActive
+            ? 'text-[var(--accent)] bg-[var(--surface-hover)] border border-[var(--border)] font-semibold'
+            : 'text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-hover)]'
+        ]}
+      >
+        О проекте
+      </a>
+    </nav>
+
+    <!-- 3. Right Cluster: Spotlight Search + Мой дом + Theme Selector -->
+    <div class="flex items-center gap-2">
+      <!-- Desktop Quick Search trigger (Cmd+K) -->
+      <button
+        type="button"
+        data-open-spotlight
+        class="hidden sm:inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-hover)] text-xs text-[var(--text-muted)] hover:text-[var(--text)] transition-all min-h-[38px] cursor-pointer shadow-sm active:scale-95"
+        title="Быстрый поиск калькулятора или нормы (Cmd+K)"
+        aria-label="Открыть поиск"
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-[var(--accent)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"/>
+          <path d="m21 21-4.3-4.3"/>
+        </svg>
+        <span>Поиск...</span>
+        <kbd class="hidden md:inline-flex items-center px-1.5 py-0.5 text-[10px] font-mono rounded bg-[var(--surface-hover)] border border-[var(--border)] text-[var(--text-muted)]">
+          ⌘K
+        </kbd>
+      </button>
+
+      <!-- Mobile Quick Search icon button -->
+      <button
+        type="button"
+        data-open-spotlight
+        class="sm:hidden w-9 h-9 rounded-xl border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-hover)] text-[var(--text-muted)] hover:text-[var(--accent)] flex items-center justify-center transition-all cursor-pointer active:scale-95"
+        title="Быстрый поиск"
+        aria-label="Открыть поиск"
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-[var(--accent)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"/>
+          <path d="m21 21-4.3-4.3"/>
+        </svg>
+      </button>
+
+      <!-- Desktop Мой дом (Сохранённые сметы со счетчиком) -->
+      <a
+        href="/#my-house-section"
+        id="header-my-house-link"
+        class="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-hover)] text-xs font-medium text-[var(--text)] transition-all min-h-[38px] shadow-sm active:scale-95 relative"
+        title="Мой дом: сохранённые сметы"
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-[var(--accent)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+          <polyline points="9 22 9 12 15 12 15 22"/>
+        </svg>
+        <span>Мой дом</span>
+        <span
+          id="header-my-house-badge"
+          class="hidden px-1.5 py-0.2 rounded-full bg-[var(--accent)] text-[var(--btn-text)] text-[10px] font-bold"
+        >
+          0
+        </span>
+      </a>
+
+      <!-- Compact Theme Switcher Popover (In Header) -->
+      <div class="relative" id="header-theme-container">
+        <button
+          type="button"
+          id="header-theme-btn"
+          class="px-2.5 py-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-hover)] text-[var(--text)] transition-all min-h-[38px] flex items-center gap-1.5 cursor-pointer shadow-sm active:scale-95"
+          title="Сменить тему оформления"
+          aria-label="Выбрать тему оформления"
+          aria-expanded="false"
+        >
+          <div class="flex items-center -space-x-1 shrink-0" id="header-theme-dots">
+            <span class="w-2.5 h-2.5 rounded-full bg-[var(--accent)]" id="header-theme-dot1"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-[var(--text-muted)]" id="header-theme-dot2"></span>
+          </div>
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-[var(--text-muted)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="m6 9 6 6 6-6"/>
+          </svg>
+        </button>
+
+        <!-- Dropdown Theme Menu -->
+        <div
+          id="header-theme-dropdown"
+          class="hidden absolute right-0 top-full mt-2 w-56 glass-card rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-2xl p-2.5 z-50 transform transition-all duration-200 opacity-0 scale-95 origin-top-right space-y-1"
+          role="radiogroup"
+          aria-label="Варианты цветовой темы"
+        >
+          <div class="px-2 py-1 text-[10px] uppercase font-bold tracking-wider text-[var(--text-muted)] border-b border-[var(--border)]/50 mb-1">
+            Тема сайта и 3D-дома
+          </div>
+          {presets.map((preset) => (
+            <button
+              type="button"
+              data-header-theme-id={preset.id}
+              class="header-theme-option w-full p-2 rounded-xl text-left flex items-center justify-between text-xs text-[var(--text)] hover:bg-[var(--surface-hover)] transition-all cursor-pointer"
+            >
+              <div class="flex items-center gap-2">
+                <div class="flex items-center -space-x-1 shrink-0">
+                  <span class="w-2.5 h-2.5 rounded-full" style={`background-color: ${preset.palette[0]}`} />
+                  <span class="w-2.5 h-2.5 rounded-full" style={`background-color: ${preset.palette[1]}`} />
+                </div>
+                <span class="font-medium truncate">{preset.name}</span>
+              </div>
+              <span class="header-theme-check hidden text-[var(--accent)] font-bold text-xs">✓</span>
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<script>
+  let headerAbortController: AbortController | null = null;
+
+  function initHeader() {
+    if (headerAbortController) {
+      headerAbortController.abort();
+    }
+    headerAbortController = new AbortController();
+    const { signal } = headerAbortController;
+
+    // --- 1. Mega-Menu Desktop Logic ---
+    const megaContainer = document.getElementById('mega-menu-container');
+    const megaBtn = document.getElementById('mega-menu-btn');
+    const megaPanel = document.getElementById('mega-menu-panel');
+    const megaChevron = document.getElementById('mega-menu-chevron');
+
+    let megaCloseTimeout: NodeJS.Timeout | null = null;
+
+    const openMegaMenu = () => {
+      if (megaCloseTimeout) clearTimeout(megaCloseTimeout);
+      if (!megaPanel || !megaBtn) return;
+      megaPanel.classList.remove('hidden');
+      requestAnimationFrame(() => {
+        megaPanel.classList.remove('opacity-0', 'scale-95');
+        megaPanel.classList.add('opacity-100', 'scale-100');
+        megaChevron?.classList.add('rotate-180');
+      });
+      megaBtn.setAttribute('aria-expanded', 'true');
+    };
+
+    const closeMegaMenu = () => {
+      if (!megaPanel || !megaBtn) return;
+      megaPanel.classList.add('opacity-0', 'scale-95');
+      megaPanel.classList.remove('opacity-100', 'scale-100');
+      megaChevron?.classList.remove('rotate-180');
+      megaCloseTimeout = setTimeout(() => {
+        megaPanel.classList.add('hidden');
+      }, 150);
+      megaBtn.setAttribute('aria-expanded', 'false');
+    };
+
+    if (megaContainer && megaBtn && megaPanel) {
+      megaBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const isExpanded = megaBtn.getAttribute('aria-expanded') === 'true';
+        if (isExpanded) {
+          closeMegaMenu();
+        } else {
+          openMegaMenu();
+        }
+      }, { signal });
+
+      // Hover with graceful exit delay
+      megaContainer.addEventListener('mouseenter', () => {
+        if (window.innerWidth >= 768) {
+          openMegaMenu();
+        }
+      }, { signal });
+
+      megaContainer.addEventListener('mouseleave', () => {
+        if (window.innerWidth >= 768) {
+          megaCloseTimeout = setTimeout(closeMegaMenu, 200);
+        }
+      }, { signal });
+    }
+
+    // --- 2. Header Theme Popover Logic ---
+    const themeBtn = document.getElementById('header-theme-btn');
+    const themeDropdown = document.getElementById('header-theme-dropdown');
+    const themeOptions = document.querySelectorAll<HTMLButtonElement>('[data-header-theme-id]');
+
+    const openThemeDropdown = () => {
+      if (!themeDropdown || !themeBtn) return;
+      themeDropdown.classList.remove('hidden');
+      requestAnimationFrame(() => {
+        themeDropdown.classList.remove('opacity-0', 'scale-95');
+        themeDropdown.classList.add('opacity-100', 'scale-100');
+      });
+      themeBtn.setAttribute('aria-expanded', 'true');
+    };
+
+    const closeThemeDropdown = () => {
+      if (!themeDropdown || !themeBtn) return;
+      themeDropdown.classList.add('opacity-0', 'scale-95');
+      themeDropdown.classList.remove('opacity-100', 'scale-100');
+      setTimeout(() => {
+        themeDropdown.classList.add('hidden');
+      }, 150);
+      themeBtn.setAttribute('aria-expanded', 'false');
+    };
+
+    if (themeBtn && themeDropdown) {
+      themeBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const isExpanded = themeBtn.getAttribute('aria-expanded') === 'true';
+        if (isExpanded) {
+          closeThemeDropdown();
+        } else {
+          openThemeDropdown();
+        }
+      }, { signal });
+    }
+
+    function syncHeaderThemeUI(themeId: string) {
+      themeOptions.forEach((opt) => {
+        const id = opt.getAttribute('data-header-theme-id');
+        const check = opt.querySelector('.header-theme-check');
+        if (id === themeId) {
+          opt.classList.add('bg-[var(--accent)]/15', 'text-[var(--accent)]', 'font-semibold');
+          check?.classList.remove('hidden');
+        } else {
+          opt.classList.remove('bg-[var(--accent)]/15', 'text-[var(--accent)]', 'font-semibold');
+          check?.classList.add('hidden');
+        }
+      });
+    }
+
+    const currentTheme =
+      localStorage.getItem('stroycalc_theme') ||
+      localStorage.getItem('stroicalc_theme') ||
+      document.documentElement.getAttribute('data-theme') ||
+      'neon';
+    syncHeaderThemeUI(currentTheme);
+
+    themeOptions.forEach((opt) => {
+      opt.addEventListener('click', () => {
+        const id = opt.getAttribute('data-header-theme-id');
+        if (!id) return;
+
+        document.documentElement.setAttribute('data-theme', id);
+        try {
+          localStorage.setItem('stroycalc_theme', id);
+          localStorage.setItem('stroicalc_theme', id);
+        } catch {}
+
+        try {
+          const url = new URL(window.location.href);
+          url.searchParams.set('theme', id);
+          window.history.replaceState({}, '', url.toString());
+        } catch {}
+
+        syncHeaderThemeUI(id);
+        closeThemeDropdown();
+        window.dispatchEvent(new CustomEvent('theme-change', { detail: { theme: id } }));
+      }, { signal });
+    });
+
+    // --- 3. Click outside closes popovers ---
+    document.addEventListener('click', (e) => {
+      const target = e.target as Node;
+      if (megaPanel && !megaPanel.contains(target) && !megaBtn?.contains(target)) {
+        closeMegaMenu();
+      }
+      if (themeDropdown && !themeDropdown.contains(target) && !themeBtn?.contains(target)) {
+        closeThemeDropdown();
+      }
+    }, { signal });
+
+    // ESC closes popovers
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeMegaMenu();
+        closeThemeDropdown();
+      }
+    }, { signal });
+
+    // --- 4. "Мой дом" counter badge sync ---
+    function updateMyHouseHeaderBadge() {
+      const badge = document.getElementById('header-my-house-badge');
+      if (!badge) return;
+      try {
+        const raw = localStorage.getItem('stroycalc_my_house_v1');
+        const items = raw ? JSON.parse(raw) : [];
+        const count = Array.isArray(items) ? items.length : 0;
+        if (count > 0) {
+          badge.textContent = count > 99 ? '99+' : String(count);
+          badge.classList.remove('hidden');
+        } else {
+          badge.classList.add('hidden');
+        }
+      } catch {
+        badge.classList.add('hidden');
+      }
+    }
+
+    updateMyHouseHeaderBadge();
+    window.addEventListener('my-house-updated', updateMyHouseHeaderBadge, { signal });
+  }
+
+  document.addEventListener('astro:page-load', initHeader);
+</script>

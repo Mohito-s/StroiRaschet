@@ -1,0 +1,253 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { CALCULATORS_REGISTRY } from '../data/calculators';
+
+const allCalculators = Object.values(CALCULATORS_REGISTRY).map((calc) => ({
+  id: calc.id,
+  href: `/kalkulyatory/${calc.slug}/`,
+  title: calc.title,
+  shortTitle: calc.shortTitle,
+  norm: calc.normCode,
+  category: calc.category
+}));
+
+const categoryNames: Record<string, string> = {
+  all: 'Все (16)',
+  fundament: 'Фундамент',
+  steny: 'Стены',
+  krovlya: 'Кровля',
+  otdelka: 'Отделка',
+  inzheneriya: 'Инженерия'
+};
+---
+
+<BaseLayout
+  title="Страница не найдена (404) — СтройРасчёт"
+  description="Запрошенная страница не существует или переехала. Быстрый поиск по всем 16 строительным калькуляторам портала СтройРасчёт по СП и ГОСТ."
+  robots="noindex, nofollow"
+>
+  <div class="max-w-5xl mx-auto px-4 sm:px-6 py-12 sm:py-20 flex-grow flex flex-col items-center">
+    <!-- 404 Hero -->
+    <div class="text-center max-w-2xl mx-auto space-y-4 mb-10">
+      <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[var(--surface)] border border-[var(--border)] text-xs text-[var(--accent)] font-semibold shadow-sm">
+        <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse shrink-0"></span>
+        <span>Ошибка 404 • Страница не построена</span>
+      </div>
+
+      <h1 class="text-4xl sm:text-6xl font-black text-[var(--text)] tracking-tight leading-tight">
+        Здесь пока нет несущих стен
+      </h1>
+
+      <p class="text-base sm:text-lg text-[var(--text-muted)] leading-relaxed">
+        Запрошенный адрес не найден или был перемещён при реконструкции. Воспользуйтесь поиском по 18 калькуляторам или выберите раздел ниже.
+      </p>
+    </div>
+
+    <!-- Smart Suggestion Banner (Filled via Client Script on Typo) -->
+    <div
+      id="smart-suggestion-box"
+      class="hidden w-full max-w-2xl mb-8 p-4 sm:p-5 rounded-2xl bg-[var(--surface)] border-2 border-[var(--accent)] text-left shadow-lg transition-all"
+    >
+      <div class="flex items-center justify-between gap-4">
+        <div>
+          <span class="text-[11px] uppercase tracking-wider text-[var(--accent)] font-bold block mb-0.5">
+            Возможно, вы искали этот расчёт:
+          </span>
+          <span id="smart-suggestion-title" class="text-base font-bold text-[var(--text)]"></span>
+        </div>
+        <a
+          id="smart-suggestion-link"
+          href="#"
+          class="shrink-0 px-4 py-2 rounded-xl bg-[var(--accent)] text-[var(--bg)] text-xs font-bold hover:opacity-90 transition-opacity"
+        >
+          Перейти к калькулятору →
+        </a>
+      </div>
+    </div>
+
+    <!-- Live Search and Quick Filter Box -->
+    <div class="w-full max-w-3xl glass-card rounded-3xl p-6 sm:p-8 border border-[var(--border)] mb-10 space-y-5">
+      <h2 class="sr-only">Поиск строительных калькуляторов</h2>
+      <div class="relative">
+        <span class="absolute left-4 top-1/2 -translate-y-1/2 text-lg text-[var(--text-muted)]">🔍</span>
+        <input
+          type="text"
+          id="calc-search-input"
+          placeholder="Начните вводить: бетон, кабель, кирпич, кровля, септик, стропила..."
+          class="w-full pl-12 pr-10 py-3.5 rounded-2xl bg-[var(--surface)] border border-[var(--border)] text-[var(--text)] focus:border-[var(--accent)] focus:outline-none transition-colors text-sm sm:text-base font-medium"
+        />
+        <button
+          type="button"
+          id="calc-search-clear"
+          class="hidden absolute right-3.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-[var(--surface-hover)] text-[var(--text-muted)] hover:text-[var(--text)] items-center justify-center text-xs"
+          title="Очистить"
+        >
+          ✕
+        </button>
+      </div>
+
+      <!-- Category Filter Pills -->
+      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar touch-pan-x pb-1" id="category-pills">
+        {Object.entries(categoryNames).map(([key, name]) => (
+          <button
+            type="button"
+            data-category={key}
+            class={`px-3 py-1.5 rounded-xl text-xs font-medium border transition-colors shrink-0 ${
+              key === 'all'
+                ? 'border-[var(--accent)] bg-[var(--accent)]/15 text-[var(--accent)] font-semibold category-active'
+                : 'border-[var(--border)] bg-[var(--surface)] text-[var(--text-muted)] hover:text-[var(--text)]'
+            }`}
+          >
+            {name}
+          </button>
+        ))}
+      </div>
+
+      <!-- Dynamic Cards Grid -->
+      <div
+        id="calc-grid"
+        class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 pt-2"
+      >
+        {allCalculators.map((calc) => (
+          <a
+            href={calc.href}
+            data-calc-id={calc.id}
+            data-calc-title={calc.title.toLowerCase()}
+            data-calc-norm={calc.norm.toLowerCase()}
+            data-calc-category={calc.category}
+            class="calc-card p-4 rounded-2xl bg-[var(--surface)] border border-[var(--border)] hover:border-[var(--accent)] transition-all group flex flex-col justify-between"
+          >
+            <div>
+              <span class="text-[10px] font-mono font-semibold text-[var(--accent)] block mb-1">
+                {calc.norm}
+              </span>
+              <span class="text-xs sm:text-sm font-bold text-[var(--text)] group-hover:text-[var(--accent)] transition-colors line-clamp-2">
+                {calc.title}
+              </span>
+            </div>
+            <span class="text-[11px] text-[var(--text-muted)] mt-2 font-medium">
+              Открыть расчёт →
+            </span>
+          </a>
+        ))}
+      </div>
+
+      <div id="no-results-msg" class="hidden text-center py-8 text-[var(--text-muted)] text-sm">
+        Ничего не найдено по вашему запросу. Попробуйте изменить формулировку.
+      </div>
+    </div>
+
+    <!-- Navigation Buttons -->
+    <div class="flex flex-wrap items-center justify-center gap-4">
+      <a href="/" class="btn-primary">
+        На главную страницу
+      </a>
+      <a href="/kalkulyatory/" class="btn-secondary">
+        Весь каталог калькуляторов
+      </a>
+    </div>
+  </div>
+
+  <script is:inline>
+    (function () {
+      const searchInput = document.getElementById('calc-search-input');
+      const clearBtn = document.getElementById('calc-search-clear');
+      const cards = Array.from(document.querySelectorAll('.calc-card'));
+      const pills = Array.from(document.querySelectorAll('#category-pills button'));
+      const noResults = document.getElementById('no-results-msg');
+      const suggestionBox = document.getElementById('smart-suggestion-box');
+      const suggestionTitle = document.getElementById('smart-suggestion-title');
+      const suggestionLink = document.getElementById('smart-suggestion-link');
+
+      let currentCategory = 'all';
+
+      // 1. Smart Typo Detection
+      const path = (window.location.pathname || '').toLowerCase();
+      if (path && path !== '/404' && path !== '/404.html') {
+        const matches = [
+          { pattern: /beton|фундамент|плит/i, slug: 'kalkulyator-betona', title: 'Калькулятор бетона для фундамента' },
+          { pattern: /armatur|арм/i, slug: 'kalkulyator-armatury', title: 'Калькулятор арматуры для фундамента' },
+          { pattern: /kirp|кирпич/i, slug: 'kalkulyator-kirpicha', title: 'Калькулятор кирпичной кладки' },
+          { pattern: /gazo|газобетон|блок/i, slug: 'kalkulyator-gazobetona', title: 'Калькулятор газобетона' },
+          { pattern: /pilo|доск|брус/i, slug: 'kalkulyator-pilomaterialov', title: 'Калькулятор пиломатериалов' },
+          { pattern: /krov|крыш/i, slug: 'kalkulyator-krovli', title: 'Калькулятор площади кровли' },
+          { pattern: /sneg|стропил/i, slug: 'kalkulyator-snegovoy-nagruzki', title: 'Снеговая нагрузка на стропила' },
+          { pattern: /promerz|глубин/i, slug: 'kalkulyator-glubiny-promerzaniya', title: 'Глубина промерзания грунта' },
+          { pattern: /utep|гсоп|тепл/i, slug: 'kalkulyator-utepleniya', title: 'Калькулятор утепления стен' },
+          { pattern: /kabel|кабел|провод|сечен/i, slug: 'kalkulyator-secheniya-kabelya', title: 'Сечение кабеля по мощности' },
+          { pattern: /sept|септик|канализ/i, slug: 'kalkulyator-septika', title: 'Калькулятор объёма септика' },
+          { pattern: /vent|вент/i, slug: 'kalkulyator-ventilyacii', title: 'Вентиляция и воздухообмен' },
+          { pattern: /plit|плитк/i, slug: 'kalkulyator-plitki', title: 'Калькулятор плитки' },
+          { pattern: /styazh|стяжк/i, slug: 'kalkulyator-styazhki', title: 'Калькулятор цементной стяжки' },
+          { pattern: /shtuk|штукатур/i, slug: 'kalkulyator-shtukaturki', title: 'Калькулятор штукатурки стен' },
+          { pattern: /lest|лестниц/i, slug: 'kalkulyator-lestnicy', title: 'Калькулятор лестницы' }
+        ];
+
+        for (const item of matches) {
+          if (item.pattern.test(path)) {
+            suggestionTitle.textContent = item.title;
+            suggestionLink.href = '/kalkulyatory/' + item.slug + '/';
+            suggestionBox.classList.remove('hidden');
+            break;
+          }
+        }
+      }
+
+      // 2. Filter logic
+      function applyFilter() {
+        const query = (searchInput.value || '').trim().toLowerCase();
+        let visibleCount = 0;
+
+        if (clearBtn) {
+          clearBtn.style.display = query ? 'flex' : 'none';
+        }
+
+        cards.forEach((card) => {
+          const title = card.getAttribute('data-calc-title') || '';
+          const norm = card.getAttribute('data-calc-norm') || '';
+          const cat = card.getAttribute('data-calc-category') || '';
+
+          const matchesCat = currentCategory === 'all' || cat === currentCategory;
+          const matchesQuery = !query || title.includes(query) || norm.includes(query);
+
+          if (matchesCat && matchesQuery) {
+            card.style.display = 'flex';
+            visibleCount++;
+          } else {
+            card.style.display = 'none';
+          }
+        });
+
+        if (noResults) {
+          noResults.classList.toggle('hidden', visibleCount > 0);
+        }
+      }
+
+      if (searchInput) {
+        searchInput.addEventListener('input', applyFilter);
+      }
+
+      if (clearBtn) {
+        clearBtn.addEventListener('click', () => {
+          searchInput.value = '';
+          applyFilter();
+          searchInput.focus();
+        });
+      }
+
+      pills.forEach((pill) => {
+        pill.addEventListener('click', () => {
+          pills.forEach((p) => {
+            p.classList.remove('border-[var(--accent)]', 'bg-[var(--accent)]/15', 'text-[var(--accent)]', 'font-semibold', 'category-active');
+            p.classList.add('border-[var(--border)]', 'bg-[var(--surface)]', 'text-[var(--text-muted)]');
+          });
+          pill.classList.remove('border-[var(--border)]', 'bg-[var(--surface)]', 'text-[var(--text-muted)]');
+          pill.classList.add('border-[var(--accent)]', 'bg-[var(--accent)]/15', 'text-[var(--accent)]', 'font-semibold', 'category-active');
+
+          currentCategory = pill.getAttribute('data-category') || 'all';
+          applyFilter();
+        });
+      });
+    })();
+  </script>
+</BaseLayout>

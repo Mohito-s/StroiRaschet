@@ -1,0 +1,116 @@
+---
+import CalculatorLayout from '../../layouts/CalculatorLayout.astro';
+import { ShpaklevkaCalculator } from '../../components/calculators/ShpaklevkaCalculator';
+import { NORMATIVE_REGISTRY } from '../../data/norms';
+
+const normData = NORMATIVE_REGISTRY['kalkulyator-shpaklevki'];
+
+const faq = [
+  {
+    question: 'Чем отличаются уровни качества подготовки поверхности Q1, Q2, Q3 и Q4?',
+    answer: 'Классификатор Q1–Q4 регламентирован европейскими нормами и принят в СП 71.13330.2017: Q1 — базовая заделка швов ГКЛ и шляпок саморезов под облицовку плиткой; Q2 — стандартное сплошное шпаклевание в 1 слой под фактурные обои и рельефную штукатурку; Q3 — 2 слоя шпаклевки под тонкие обои и матовую краску; Q4 — премиальная подготовка готовыми пастами в 3 слоя с контролем под проявочный свет под глянец и скользящие лучи.'
+  },
+  {
+    question: 'Какой расход сухой шпаклевки и готовой полимерной пасты на 1 м²?',
+    answer: 'Для сухих гипсовых смесей (Knauf Fugen, HP Finish) и полимерных (Vetonit LR+) базовый расход составляет 1.1–1.2 кг на 1 м² при толщине слоя 1.0 мм. Для готовых финишных полимерных паст в ведрах (Danogips SuperFinish, Sheetrock, Knauf Rotband Pasta) плотность выше, расход равен около 1.65 кг на 1 м² при слое 1.0 мм.'
+  },
+  {
+    question: 'Нужно ли грунтовать стены между слоями шпаклевки?',
+    answer: 'Да. По требованиям СП 71.13330.2017 (п. 7.2.6), межслойное грунтование акриловыми составами глубокого проникновения обязательно для связывания микропыли от шлифовки и предотвращения быстрого отбора влаги из свежего финишного слоя.'
+  },
+  {
+    question: 'Какая зернистость наждачной бумаги нужна для шлифовки?',
+    answer: 'Для стартовых слоев и стандарта Q2 используется абразив P100–P120. Для высококачественной подготовки Q3 применяется зерно P150–P180. Для финишного глянцевого уровня Q4 шпаклевку шлифуют ультрамелким зерном P240–P320 с использованием малярной лампы бокового света.'
+  }
+];
+
+const related = [
+  { href: '/kalkulyatory/kalkulyator-shtukaturki/', title: 'Калькулятор штукатурки стен', norm: 'СП 71.13330.2017' },
+  { href: '/kalkulyatory/kalkulyator-styazhki/', title: 'Калькулятор стяжки пола', norm: 'СП 29.13330.2011' },
+  { href: '/kalkulyatory/kalkulyator-plitki/', title: 'Калькулятор плитки и затирки', norm: 'СП 71.13330.2017' },
+  { href: '/kalkulyatory/kalkulyator-gazobetona/', title: 'Калькулятор газобетона', norm: 'ГОСТ 31360-2007' },
+  { href: '/kalkulyatory/kalkulyator-kirpicha/', title: 'Калькулятор кирпичной кладки', norm: 'ГОСТ 530-2012' }
+].slice(0, 5);
+---
+
+<CalculatorLayout
+  calculatorId="kalkulyator-shpaklevki"
+  h1="Калькулятор шпаклёвки стен и потолков онлайн"
+  title="Калькулятор шпаклёвки стен онлайн: расчёт Q1–Q4 и СП 71"
+  description="Расчёт шпаклёвки стен и потолков по СП 71.13330.2017 и нормам Q1–Q4. Расход сухих смесей Knauf, паст Danogips, грунтовки и сетки."
+  lead="Инженерный калькулятор рассчитывает точный объём сухой шпаклёвочной смеси или готовой полимерной пасты, количество мешков/вёдер, грунтовки и армирующей ленты по стандартам качества отделки Q1–Q4."
+  tldr="Точный расчёт шпаклёвки по нормам СП 71.13330.2017 для любого основания (штукатурка, ГКЛ, бетон) с подбором зернистости шлифовки и расходом грунта."
+  updatedAt="2026-11-18"
+  norms={normData.normativeBasis}
+  faq={faq}
+  relatedCalculators={related}
+>
+  <div slot="calculator">
+    <ShpaklevkaCalculator client:load />
+  </div>
+
+  <div slot="expert-content" class="space-y-6">
+    <h2 class="text-2xl font-bold text-[var(--text)] tracking-tight">
+      Стандарты качества подготовки поверхностей Q1–Q4 по СП 71.13330.2017
+    </h2>
+    <p>
+      В современном строительстве и отделке качество подготовки стен и потолков классифицируется по единой четырехступенчатой системе <strong>Q1 – Q4</strong> (Quality System, гармонизированная с европейскими нормами Eurogypsum и правилами <strong>СП 71.13330.2017</strong>).
+    </p>
+
+    <!-- Сравнительная таблица Q1 - Q4 -->
+    <div class="overflow-x-auto rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-1">
+      <table class="w-full text-xs text-left">
+        <thead class="bg-[var(--surface-hover)] border-b border-[var(--border)] text-[var(--text)]">
+          <tr>
+            <th class="p-3 font-bold">Класс</th>
+            <th class="p-3 font-bold">Технологический состав работ</th>
+            <th class="p-3 font-bold">Назначение финишного покрытия</th>
+            <th class="p-3 font-bold">Допуски СП 71.13330</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-[var(--border)] text-[var(--text-muted)]">
+          <tr>
+            <td class="p-3 font-bold text-[var(--accent)]">Q1 (Базовый)</td>
+            <td class="p-3">Заделка швов ГКЛ с армирующей лентой + шпаклевание саморезов. Без сплошной протяжки.</td>
+            <td class="p-3 text-[var(--text)]">Керамическая плитка, керамогранит, пластиковые и МДФ панели.</td>
+            <td class="p-3">Швы заполнены заподлицо, усадка до 1 мм.</td>
+          </tr>
+          <tr>
+            <td class="p-3 font-bold text-[var(--accent)]">Q2 (Стандарт)</td>
+            <td class="p-3">Швы + 1 сплошной базовый слой (толщина ~1.0 мм). Шлифовка зерном P100–P120.</td>
+            <td class="p-3 text-[var(--text)]">Тяжелые виниловые и флизелиновые обои, структурная штукатурка > 1 мм.</td>
+            <td class="p-3">Просвет под 2м правилом &le; 2 мм, царапины глубиной до 0.5 мм.</td>
+          </tr>
+          <tr>
+            <td class="p-3 font-bold text-[var(--accent)]">Q3 (Высокий)</td>
+            <td class="p-3">Базовый слой + финишный слой (суммарно 1.5–2 мм) + межслойное грунтование. Шлифовка P150–P180.</td>
+            <td class="p-3 text-[var(--text)]">Тонкие бумажные обои, матовая интерьерная краска, шелкография.</td>
+            <td class="p-3">Просвет &le; 1 мм, видимые царапины и наплывы не допускаются.</td>
+          </tr>
+          <tr>
+            <td class="p-3 font-bold text-[var(--accent)]">Q4 (Премиум)</td>
+            <td class="p-3">Цикл Q3 + финишная полимерная паста в 2 слоя под малярную лампу. Шлифовка P240–P320.</td>
+            <td class="p-3 text-[var(--text)]">Глянцевая краска, металлики, перламутр, скользящий косой свет.</td>
+            <td class="p-3">Идеальная плоскость без малейших теней под боковым проявочным светом.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 class="text-lg font-bold text-[var(--text)]">
+      Формула инженерного расчёта расхода смеси
+    </h3>
+    <p>
+      Масса требуемого материала определяется перемножением площади поверхности, средней суммарной толщины слоя и удельного нормативного расхода состава на 1 мм:
+    </p>
+    <div class="p-4 rounded-2xl bg-[var(--surface-hover)] border border-[var(--border)] font-mono text-sm">
+      M_смеси = S_чистая × T_слоя (мм) × Расход_1мм × (1 + Запас / 100)
+    </div>
+    <ul class="list-disc pl-5 text-sm space-y-1 text-[var(--text-muted)]">
+      <li><strong>Сухая гипсовая смесь</strong>: 1.1 кг/м² на 1 мм (Knauf Fugen, Волма Шов).</li>
+      <li><strong>Сухая полимерная смесь</strong>: 1.2 кг/м² на 1 мм (Weber Vetonit LR+).</li>
+      <li><strong>Готовая финишная паста</strong>: 1.65 кг/м² на 1 мм (Danogips SuperFinish, Sheetrock ProForm).</li>
+      <li><strong>Влагостойкая цементная смесь</strong>: 1.45 кг/м² на 1 мм (Ceresit CT 225).</li>
+    </ul>
+  </div>
+</CalculatorLayout>

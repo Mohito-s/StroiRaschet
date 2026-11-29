@@ -1,0 +1,118 @@
+---
+import CalculatorLayout from '../../layouts/CalculatorLayout.astro';
+import { FrostDepthCalculator } from '../../components/calculators/FrostDepthCalculator';
+import { NORMATIVE_REGISTRY } from '../../data/norms';
+import { RUSSIAN_CITIES_CLIMATE } from '../../data/engineeringNorms';
+
+const normData = NORMATIVE_REGISTRY['kalkulyator-glubiny-promerzaniya'];
+
+// Группировка 50+ городов РФ по федеральным округам
+const citiesByRegion = Object.entries(RUSSIAN_CITIES_CLIMATE).reduce((acc, [slug, data]) => {
+  if (!acc[data.region]) acc[data.region] = [];
+  acc[data.region].push({ slug, ...data, dfnClay: (0.23 * Math.sqrt(data.Mt)).toFixed(2) });
+  return acc;
+}, {} as Record<string, Array<{ slug: string; city: string; Mt: number; dfnClay: string }>>);
+
+const faq = [
+  {
+    question: 'Что такое нормативная глубина промерзания (dfn)?',
+    answer: 'Нормативная глубина промерзания — это средняя из максимальных глубин сезонного промерзания грунта на открытой, очищенной от снега горизонтальной площадке при среднезимнем уровне грунтовых вод. Вычисляется по формуле dfn = d0 · √Mt согласно СП 22.13330.2016.'
+  },
+  {
+    question: 'Чем отличается расчётная глубина (df) от нормативной?',
+    answer: 'Расчётная глубина учитывает тепловой режим проектируемого здания с помощью коэффициента kh (СП 22.13330.2016, Таблица 5.2). Для отапливаемых домов с теплыми полами по грунту глубина промерзания под подошвой фундамента снижается вдвое (kh = 0.5), а для неотапливаемых построек увеличивается на 10% (kh = 1.1).'
+  },
+  {
+    question: 'На какую глубину закладывать фундамент на пучинистом грунте?',
+    answer: 'Для пучинистых грунтов (суглинки, супеси, глины) подошва заглубленного ленточного или столбчатого фундамента должна располагаться не менее чем на 15–20 см ниже расчётной глубины промерзания df, чтобы исключить подъем фундамента морозным пучением.'
+  },
+  {
+    question: 'Как снизить глубину промерзания и сэкономить бетон?',
+    answer: 'Эффективный инженерный метод — устройство утепленной отмостки из экструдированного пенополистирола (XPS) толщиной от 50 до 100 мм на ширину не менее расчетной глубины промерзания. Это позволяет сместить нулевую изотерму от фундамента и строить надежные мелкозаглубленные фундаменты (МЗЛФ или УШП).'
+  }
+];
+
+const related = [
+  { href: '/kalkulyatory/kalkulyator-betona/', title: 'Калькулятор бетона для фундамента', norm: 'ГОСТ 7473-2010' },
+  { href: '/kalkulyatory/kalkulyator-armatury/', title: 'Калькулятор арматуры для фундамента', norm: 'СП 63.13330.2018' },
+  { href: '/kalkulyatory/kalkulyator-utepleniya/', title: 'Калькулятор утепления стен', norm: 'СП 50.13330.2012' },
+  { href: '/kalkulyatory/kalkulyator-snegovoy-nagruzki/', title: 'Снеговая нагрузка на стропила', norm: 'СП 20.13330.2016' },
+  { href: '/kalkulyatory/kalkulyator-septika/', title: 'Калькулятор объёма септика', norm: 'СП 32.13330.2018' }
+];
+---
+
+<CalculatorLayout
+  calculatorId="kalkulyator-glubiny-promerzaniya"
+  h1="Калькулятор глубины промерзания грунта онлайн"
+  title="Калькулятор глубины промерзания грунта онлайн — расчёт по СП 22.13330.2016"
+  description="Расчёт нормативной и расчётной глубины промерзания грунта по городам РФ по СП 22.13330.2016 и СП 131.13330.2020. Рекомендации по подошве фундамента."
+  lead="Инженерный калькулятор вычисляет нормативную и расчётную глубину сезонного промерзания грунта по формуле СП 22.13330.2016 с учётом типа грунта, температурного индекса Mt и теплового режима здания."
+  tldr="Для Москвы и МО на суглинках нормативная глубина промерзания составляет 1,10 м. Для отапливаемого дома с полами по грунту расчётная глубина снижается до 0,55 м."
+  updatedAt="2026-11-09"
+  norms={normData.normativeBasis}
+  faq={faq}
+  relatedCalculators={related}
+>
+  <div slot="calculator">
+    <FrostDepthCalculator client:visible />
+  </div>
+
+  <div slot="expert-content" class="space-y-6">
+    <h2 class="text-2xl font-bold text-[var(--text)] tracking-tight">
+      Методика инженерного расчёта по СП 22.13330.2016 и СП 131.13330.2020
+    </h2>
+    <p class="text-sm leading-relaxed text-[var(--text-muted)]">
+      Определение глубины сезонного промерзания — первоочередной этап проектирования оснований частных домов. Силы морозного пучения водонасыщенных глинистых и пылеватых грунтов способны поднимать десятки тонн веса здания, приводя к разрыву ленточных фундаментов и трещинам в стенах.
+    </p>
+
+    <div class="glass-card p-6 rounded-2xl border border-[var(--border)] space-y-4">
+      <h3 class="text-base font-bold text-[var(--text)]">Основные формулы стандарта:</h3>
+      <div class="font-mono text-sm bg-[var(--surface-hover)] p-4 rounded-xl space-y-2 border border-[var(--border)]">
+        <div>1. Нормативная глубина: <strong>dfn = d0 · √Mt</strong></div>
+        <div>2. Расчётная глубина: <strong>df = kh · dfn</strong></div>
+      </div>
+      <p class="text-xs text-[var(--text-muted)]">
+        где <strong>Mt</strong> — сумма абсолютных значений среднемесячных отрицательных температур зимы в районе строительства (СП 131.13330.2020 «Строительная климатология»);<br />
+        <strong>d0</strong> — коэффициент типа грунта (0,23 м для суглинков/глин, 0,28 м для супесей, 0,30 м для крупных песков, 0,34 м для гравелистых);<br />
+        <strong>kh</strong> — коэффициент влияния теплового режима здания (Таблица 5.2 СП 22.13330).
+      </p>
+    </div>
+
+    <!-- Каталог городов РФ по федеральным округам (Programmatic SEO Hub) -->
+    <div class="glass-card p-6 sm:p-8 rounded-3xl border border-[var(--border)] space-y-6">
+      <div>
+        <h3 class="text-xl font-bold text-[var(--text)]">
+          Нормативная глубина промерзания по городам России (СП 131.13330)
+        </h3>
+        <p class="text-xs sm:text-sm text-[var(--text-muted)] mt-1">
+          Выберите свой город для просмотра точных расчетов по типам грунта (глина, супесь, песок, скала), теплового режима и рекомендаций по заглублению подошвы:
+        </p>
+      </div>
+
+      <div class="space-y-6">
+        {Object.entries(citiesByRegion).map(([regionName, cityList]) => (
+          <div class="space-y-2.5">
+            <h4 class="text-xs uppercase font-bold tracking-wider text-[var(--accent)]">
+              {regionName}
+            </h4>
+            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
+              {cityList.map((c) => (
+                <a
+                  href={`/kalkulyatory/kalkulyator-glubiny-promerzaniya/${c.slug}/`}
+                  class="p-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] hover:border-[var(--accent)] hover:bg-[var(--surface-hover)] transition-all text-xs group"
+                >
+                  <div class="font-bold text-[var(--text)] group-hover:text-[var(--accent)] transition-colors">
+                    {c.city}
+                  </div>
+                  <div class="text-[11px] text-[var(--text-muted)] mt-0.5 font-mono">
+                    суглинок: {c.dfnClay} м
+                  </div>
+                </a>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  </div>
+</CalculatorLayout>

@@ -1,0 +1,82 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumbs from '../../components/common/Breadcrumbs.astro';
+import { ARTICLES_LIST } from '../../data/articles';
+
+const breadcrumbs = [
+  { name: 'Статьи и руководства', item: '/stati/' }
+];
+---
+
+<BaseLayout
+  title="Инженерные статьи и руководства по строительству — СтройРасчёт"
+  description="Экспертные статьи и руководства по строительным расчётам по СП и ГОСТ: ленточный фундамент, газобетон, лестницы, утепление и кровля с примерами."
+  breadcrumbs={breadcrumbs}
+>
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-grow space-y-8">
+    <Breadcrumbs items={breadcrumbs} />
+
+    {/* Hero Header */}
+    <header class="space-y-4 max-w-3xl">
+      <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[var(--surface)] border border-[var(--border)] text-xs text-[var(--accent)] font-semibold shadow-sm">
+        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+        <span>Инженерная база знаний E-E-A-T</span>
+      </div>
+
+      <h1 class="text-3xl sm:text-5xl font-black text-[var(--text)] tracking-tight leading-tight">
+        Строительные статьи и руководства
+      </h1>
+
+      <p class="text-base sm:text-lg text-[var(--text-muted)] leading-relaxed">
+        Практические инженерные разборы, формулы СП/ГОСТ, примеры расчёта узлов и анализ типичных ошибок застройщиков. Никакой «воды» — только сухие строительные нормативы и формулы.
+      </p>
+    </header>
+
+    {/* Articles Grid */}
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      {ARTICLES_LIST.map((article) => (
+        <article class="glass-card glass-card-hover rounded-3xl p-6 sm:p-7 border border-[var(--border)] flex flex-col justify-between group transition-all">
+          <div class="space-y-4">
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="px-2.5 py-1 rounded-full font-mono text-[11px] font-bold bg-[var(--surface-hover)] border border-[var(--border)] text-[var(--accent)]">
+                {article.normCode.split('/')[0].trim()}
+              </span>
+              <span class="text-[var(--text-muted)] text-[11px] flex items-center gap-1 font-mono">
+                ⏱ {article.readingTimeMin} мин чтения
+              </span>
+            </div>
+
+            <h2 class="text-lg sm:text-xl font-bold text-[var(--text)] group-hover:text-[var(--accent)] transition-colors leading-snug">
+              <a href={`/stati/${article.slug}/`} class="focus:outline-none">
+                {article.title}
+              </a>
+            </h2>
+
+            <p class="text-xs sm:text-sm text-[var(--text-muted)] leading-relaxed line-clamp-3">
+              {article.summary}
+            </p>
+          </div>
+
+          <div class="pt-5 mt-6 border-t border-[var(--border)] flex items-center justify-between">
+            <div class="min-w-0 pr-3">
+              <span class="text-xs font-bold text-[var(--text)] block truncate">
+                {article.author.name}
+              </span>
+              <span class="text-[10px] text-[var(--text-muted)] block truncate">
+                {article.author.role}
+              </span>
+            </div>
+
+            <a
+              href={`/stati/${article.slug}/`}
+              class="shrink-0 px-3.5 py-2 rounded-xl bg-[var(--surface)] hover:bg-[var(--accent)] border border-[var(--border)] hover:border-[var(--accent)] text-[var(--text)] hover:text-[var(--btn-text)] transition-all text-xs font-bold flex items-center gap-1 group-hover:translate-x-0.5"
+            >
+              <span>Читать</span>
+              <span>→</span>
+            </a>
+          </div>
+        </article>
+      ))}
+    </div>
+  </div>
+</BaseLayout>

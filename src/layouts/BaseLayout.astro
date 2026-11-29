@@ -1,0 +1,303 @@
+---
+import { ClientRouter } from 'astro:transitions';
+import BaseHead from '../components/seo/BaseHead.astro';
+import JsonLd, { type BreadcrumbItem, type FaqItem, type WebAppInfo, type HowToInfo } from '../components/seo/JsonLd.astro';
+import Header from '../components/common/Header.astro';
+import Footer from '../components/common/Footer.astro';
+import CookieBanner from '../components/privacy/CookieBanner.astro';
+import SpotlightSearch from '../components/common/SpotlightSearch.astro';
+import MobileBottomBar from '../components/common/MobileBottomBar.astro';
+import AtmosphereBackground from '../components/common/AtmosphereBackground.astro';
+import { THEME_PRESETS } from '../config/theme';
+import '../styles/global.css';
+
+export interface Props {
+  title: string;
+  description: string;
+  canonicalUrl?: string;
+  ogImage?: string;
+  ogType?: 'website' | 'article';
+  breadcrumbs?: BreadcrumbItem[];
+  faq?: FaqItem[];
+  webApp?: WebAppInfo;
+  howTo?: HowToInfo;
+  publishedTime?: string;
+  modifiedTime?: string;
+  robots?: string;
+}
+
+const {
+  title,
+  description,
+  canonicalUrl,
+  ogImage,
+  ogType = 'website',
+  breadcrumbs,
+  faq,
+  webApp,
+  howTo,
+  publishedTime,
+  modifiedTime,
+  robots
+} = Astro.props;
+
+const isHome = Astro.url.pathname === '/' || Astro.url.pathname === '';
+
+// Единый источник правды по темам: отдаём в DOM-атрибуты <html> для мгновенного restoreTheme
+const themeIdsCsv = Object.keys(THEME_PRESETS).join(',');
+const themeColorPairs = Object.entries(THEME_PRESETS)
+  .map(([id, preset]) => `${id}=${preset.scene3d.bg}`)
+  .join(',');
+---
+
+<!doctype html>
+<html lang="ru" data-theme="neon" data-theme-ids={themeIdsCsv} data-theme-colors={themeColorPairs}>
+  <head>
+    <meta charset="utf-8" />
+    <!-- Instant theme initialization to eliminate flash of unstyled theme and preserve across page navigations -->
+    <script is:inline>
+      function restoreTheme() {
+        try {
+          // data-theme-ids на <html> проставлен сервером со всеми темами на каждой странице;
+          // при Astro-переходах атрибуты <html> не обновляются, но они и так содержат полный список.
+          var validThemes = (document.documentElement.getAttribute('data-theme-ids') || '').split(',');
+          var params = new URLSearchParams(window.location.search);
+          var themeUrl = params.get('theme');
+          var theme = 'neon';
+          if (themeUrl && validThemes.indexOf(themeUrl) !== -1) {
+            theme = themeUrl;
+            localStorage.setItem('stroycalc_theme', theme);
+            try { localStorage.setItem('stroicalc_theme', theme); } catch(e) {}
+          } else {
+            var stored = localStorage.getItem('stroycalc_theme') || localStorage.getItem('stroicalc_theme');
+            if (stored && validThemes.indexOf(stored) !== -1) {
+              theme = stored;
+            }
+          }
+          document.documentElement.setAttribute('data-theme', theme);
+          // meta theme-color для мобильного браузера — берем --bg из CSS (единый источник правды)
+          var meta = document.getElementById('meta-theme-color');
+          if (meta) {
+            var bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+            if (bg) meta.setAttribute('content', bg);
+          }
+        } catch(e) {}
+      }
+      restoreTheme();
+      document.addEventListener('astro:after-swap', restoreTheme);
+    </script>
+
+    <ClientRouter />
+
+    <BaseHead
+      title={title}
+      description={description}
+      canonicalUrl={canonicalUrl}
+      ogImage={ogImage}
+      ogType={ogType}
+      publishedTime={publishedTime}
+      modifiedTime={modifiedTime}
+      robots={robots}
+    />
+    <JsonLd
+      breadcrumbs={breadcrumbs}
+      faq={faq}
+      webApp={webApp}
+      howTo={howTo}
+    />
+  </head>
+  <body class="bg-[var(--bg)] text-[var(--text)] min-h-[100svh] flex flex-col selection:bg-[var(--glow)] selection:text-[var(--text)] transition-colors duration-300 relative max-w-full overflow-x-hidden">
+    <!-- Persistent Unified 3D WebGL Scene Root (Astro transition:persist preserves canvas and WebGL context across page navigations) -->
+    <div
+      id="scene-root"
+      transition:persist
+      aria-hidden="true"
+      class="fixed inset-0 w-full h-full pointer-events-none z-0 overflow-hidden"
+    ></div>
+
+    <!-- Soft static background blueprint atmosphere (rendered on internal pages, excluded on homepage) -->
+    {!isHome && <AtmosphereBackground />}
+
+    <!-- Skip to content for Accessibility -->
+    <a
+      href="#main-content"
+      class="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:px-4 focus:py-2 focus:bg-[var(--accent)] focus:text-[var(--btn-text)] focus:font-semibold focus:rounded-lg focus:shadow-lg"
+    >
+      Перейти к основному содержимому
+    </a>
+
+    <!-- Top Navigation Header -->
+    <Header />
+
+    <!-- Main Content Area -->
+    <main id="main-content" class="flex-1 flex flex-col min-w-0 w-full relative z-10 page-transition-enter overflow-x-hidden pb-16 md:pb-0">
+      <slot />
+    </main>
+
+    <!-- Bottom Footer -->
+    <Footer />
+
+    <!-- Mobile Bottom Navigation Bar (Thumb Zone) -->
+    <MobileBottomBar />
+
+    <!-- Spotlight Quick Search Modal (Cmd+K) -->
+    <SpotlightSearch />
+
+    <!-- Privacy & Cookie Banner -->
+    <CookieBanner />
+
+    <!-- Global Persistent Scene & Transition Controller -->
+    <script>
+      // Code splitting: dynamically import Three.js scene only when needed
+      let houseOrbModule: typeof import('../components/HouseOrb') | null = null;
+      let isLoadingScene = false;
+
+      async function getHouseOrbModule() {
+        if (houseOrbModule) return houseOrbModule;
+        if (isLoadingScene) {
+          while (isLoadingScene && !houseOrbModule) {
+            await new Promise(r => setTimeout(r, 16));
+          }
+          return houseOrbModule;
+        }
+        isLoadingScene = true;
+        try {
+          houseOrbModule = await import('../components/HouseOrb');
+          return houseOrbModule;
+        } catch (err) {
+          console.warn('[BaseLayout] Failed to dynamically load HouseOrb:', err);
+          return null;
+        } finally {
+          isLoadingScene = false;
+        }
+      }
+
+      function isHomePagePath(pathname: string): boolean {
+        const clean = pathname.split('?')[0].split('#')[0];
+        return clean === '/' || clean === '/index.html' || clean === '';
+      }
+
+      // Progressive Scroll-Triggered Reveal (Apple/iOS smooth gentle reveal on scroll)
+      let scrollObserver: IntersectionObserver | null = null;
+
+      function setupScrollReveal() {
+        if (typeof window === 'undefined') return;
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+        if (scrollObserver) {
+          scrollObserver.disconnect();
+          scrollObserver = null;
+        }
+
+        const elements = document.querySelectorAll<HTMLElement>('.scroll-reveal');
+        if (!elements.length) return;
+
+        document.documentElement.classList.add('has-scroll-reveal');
+
+        scrollObserver = new IntersectionObserver((entries, obs) => {
+          entries.forEach(entry => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('is-revealed');
+              obs.unobserve(entry.target);
+            }
+          });
+        }, {
+          root: null,
+          rootMargin: '0px 0px -30px 0px',
+          threshold: 0.05
+        });
+
+        const vh = window.innerHeight;
+        elements.forEach(el => {
+          const rect = el.getBoundingClientRect();
+          // Elements already in the top viewport reveal immediately without delay
+          if (rect.top < vh - 20) {
+            el.classList.add('is-revealed');
+          } else {
+            scrollObserver!.observe(el);
+          }
+        });
+      }
+
+      // Initialize persistent scene once on initial load (only if on Home or #house-anchor exists)
+      function initOnInitialLoad() {
+        setupScrollReveal();
+        const needsScene = isHomePagePath(window.location.pathname) || !!document.getElementById('house-anchor');
+        if (needsScene) {
+          getHouseOrbModule().then(mod => mod?.initGlobalScene());
+        }
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initOnInitialLoad);
+      } else {
+        initOnInitialLoad();
+      }
+
+      // Astro ClientRouter page load hook
+      document.addEventListener('astro:page-load', () => {
+        setupScrollReveal();
+        const currentPath = window.location.pathname;
+        const needsScene = isHomePagePath(currentPath) || !!document.getElementById('house-anchor');
+        if (needsScene) {
+          getHouseOrbModule().then(mod => {
+            if (mod) {
+              mod.initGlobalScene();
+              mod.onPageLoadNav(currentPath);
+            }
+          });
+        } else {
+          const globalOrb = (window as any).__houseOrb;
+          if (globalOrb && typeof globalOrb.handlePageNav === 'function') {
+            globalOrb.handlePageNav(currentPath);
+          } else if (houseOrbModule) {
+            houseOrbModule.onPageLoadNav(currentPath);
+          }
+        }
+      });
+
+      // Immediate transition on link click (starts in <= 16ms, parallel to Astro navigation)
+      document.addEventListener('click', (e) => {
+        if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+        const a = (e.target as HTMLElement)?.closest('a');
+        if (!a) return;
+        const href = a.getAttribute('href');
+        if (!href || href.startsWith('#') || href.startsWith('mailto:') || href.startsWith('tel:') || a.target === '_blank' || a.hasAttribute('download')) return;
+
+        const clean = href.split('?')[0].split('#')[0];
+        const isTargetHome = isHomePagePath(clean);
+        const isCurrentHome = isHomePagePath(window.location.pathname);
+
+        const clickTime = performance.now();
+        if (isCurrentHome && !isTargetHome) {
+          if (houseOrbModule) houseOrbModule.startSceneTransition('ambient', clickTime);
+        } else if (!isCurrentHome && isTargetHome) {
+          getHouseOrbModule().then(mod => {
+            if (mod) {
+              mod.initGlobalScene();
+              mod.startSceneTransition('house', clickTime);
+            }
+          });
+        }
+      }, { capture: true });
+      // Update mobile browser theme-color bar on dynamic theme switch
+      window.addEventListener('theme-change', () => {
+        // --bg каждой темы совпадает с её meta theme-color (единый источник правды — CSS-переменные)
+        const meta = document.getElementById('meta-theme-color');
+        const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+        if (meta && bg) {
+          meta.setAttribute('content', bg);
+        }
+      });
+
+      // Service Worker Registration for Offline PWA Capabilities
+      if (typeof window !== 'undefined' && 'serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('/sw.js').catch((err) => {
+            console.warn('[SW] ServiceWorker registration failed:', err);
+          });
+        });
+      }
+    </script>
+  </body>
+</html>

@@ -1,0 +1,317 @@
+---
+import CalculatorLayout from '../../../layouts/CalculatorLayout.astro';
+import { FrostDepthCalculator } from '../../../components/calculators/FrostDepthCalculator';
+import { NORMATIVE_REGISTRY } from '../../../data/norms';
+import {
+  RUSSIAN_CITIES_CLIMATE,
+  SNOW_REGIONS_SP20,
+  calculateFrostDepthMeters,
+  calculateRequiredThermalResistance,
+  type RussianCityClimateData
+} from '../../../data/engineeringNorms';
+
+export async function getStaticPaths() {
+  return Object.entries(RUSSIAN_CITIES_CLIMATE).map(([slug, data]) => ({
+    params: { city: slug },
+    props: { slug, data }
+  }));
+}
+
+interface Props {
+  slug: string;
+  data: RussianCityClimateData;
+}
+
+const { slug, data } = Astro.props;
+const normData = NORMATIVE_REGISTRY['kalkulyator-glubiny-promerzaniya'];
+
+// 1. Нормативные расчеты для 4 базовых типов грунтов по СП 22.13330.2016
+const soils = [
+  {
+    key: 'clay_loam',
+    name: 'Суглинки и глины',
+    d0: 0.23,
+    heaving: 'Сильнопучинистый',
+    dfn: calculateFrostDepthMeters(0.23, data.Mt, 1.0).d_fn,
+    df_unheated: calculateFrostDepthMeters(0.23, data.Mt, 1.1).d_f,
+    df_heated_slab: calculateFrostDepthMeters(0.23, data.Mt, 0.5).d_f,
+    min_found_depth: (calculateFrostDepthMeters(0.23, data.Mt, 0.5).d_f + 0.15).toFixed(2)
+  },
+  {
+    key: 'sandy_loam',
+    name: 'Супеси, пылеватые пески',
+    d0: 0.28,
+    heaving: 'Среднепучинистый',
+    dfn: calculateFrostDepthMeters(0.28, data.Mt, 1.0).d_fn,
+    df_unheated: calculateFrostDepthMeters(0.28, data.Mt, 1.1).d_f,
+    df_heated_slab: calculateFrostDepthMeters(0.28, data.Mt, 0.5).d_f,
+    min_found_depth: (calculateFrostDepthMeters(0.28, data.Mt, 0.5).d_f + 0.15).toFixed(2)
+  },
+  {
+    key: 'sand_medium_coarse',
+    name: 'Пески средние и крупные',
+    d0: 0.30,
+    heaving: 'Слабопучинистый',
+    dfn: calculateFrostDepthMeters(0.30, data.Mt, 1.0).d_fn,
+    df_unheated: calculateFrostDepthMeters(0.30, data.Mt, 1.1).d_f,
+    df_heated_slab: calculateFrostDepthMeters(0.30, data.Mt, 0.5).d_f,
+    min_found_depth: '0.50'
+  },
+  {
+    key: 'coarse_gravel',
+    name: 'Гравий, щебень, скала',
+    d0: 0.34,
+    heaving: 'Непучинистый',
+    dfn: calculateFrostDepthMeters(0.34, data.Mt, 1.0).d_fn,
+    df_unheated: calculateFrostDepthMeters(0.34, data.Mt, 1.1).d_f,
+    df_heated_slab: calculateFrostDepthMeters(0.34, data.Mt, 0.5).d_f,
+    min_found_depth: '0.50'
+  }
+];
+
+const clayInfo = soils[0];
+const snowInfo = SNOW_REGIONS_SP20[data.snowRegion];
+const rReq = calculateRequiredThermalResistance(data.GSOP);
+
+// Рекомендуемая толщина и ширина утепленной отмостки XPS
+const xpsThicknessMm = data.tExtColdestFiveDays <= -30 ? 100 : (data.tExtColdestFiveDays <= -20 ? 80 : 50);
+const xpsWidthM = Math.max(1.0, Math.round(clayInfo.dfn * 10) / 10);
+
+const h1 = `Глубина промерзания грунта в г. ${data.city}`;
+const pageTitle = `Глубина промерзания грунта в г. ${data.city} — СП 22.13330`;
+const pageDescription = `Глубина промерзания в г. ${data.city}: ${clayInfo.dfn} м (суглинок), ${soils[2].dfn} м (песок) по СП 22.13330.2016 (Mt=${data.Mt}). Расчёт подошвы фундамента и утепления.`;
+const leadText = `Справочные данные сезонного промерзания грунта в г. ${data.city} (${data.region}) по сводам правил СП 22.13330.2016 «Основания зданий» и СП 131.13330.2020 «Строительная климатология». Интерактивный расчёт глубины заложения фундамента.`;
+const tldrText = `В г. ${data.city} нормативная глубина промерзания для глин и суглинков равна ${clayInfo.dfn} м (при неотапливаемом здании расчётная глубина ${clayInfo.df_unheated} м). Для отапливаемого жилого дома с теплыми полами по грунту глубина снижается до ${clayInfo.df_heated_slab} м.`;
+
+const customBreadcrumbs = [
+  { name: 'Калькуляторы', item: '/kalkulyatory/' },
+  { name: 'Глубина промерзания грунта', item: '/kalkulyatory/kalkulyator-glubiny-promerzaniya/' },
+  { name: `г. ${data.city}`, item: `/kalkulyatory/kalkulyator-glubiny-promerzaniya/${slug}/` }
+];
+
+const faq = [
+  {
+    question: `Какова нормативная глубина промерзания в г. ${data.city}?`,
+    answer: `Согласно СП 22.13330.2016 при температурном индексе Mt = ${data.Mt} (СП 131.13330.2020) нормативная глубина сезонного промерзания (dfn) в г. ${data.city} составляет: для суглинков и глин — ${clayInfo.dfn} м; для супесей и мелких песков — ${soils[1].dfn} м; для средних и крупных песков — ${soils[2].dfn} м; для крупнообломочных грунтов — ${soils[3].dfn} м.`
+  },
+  {
+    question: `На какую глубину закладывать фундамент в г. ${data.city}?`,
+    answer: `Для неотапливаемых построек (заборы, гаражи, террасы) на суглинках подошву ленточного или свайного фундамента необходимо опускать ниже расчетной глубины промерзания ${clayInfo.df_unheated} м (рекомендуется не менее ${(clayInfo.df_unheated + 0.15).toFixed(2)} м). Для отапливаемого коттеджа с полами по грунту расчётная глубина составляет ${clayInfo.df_heated_slab} м, что позволяет безопасно закладывать фундамент на глубину от ${clayInfo.min_found_depth} м при обязательном устройстве утепленной отмостки.`
+  },
+  {
+    question: `Как уменьшить глубину заложения фундамента в г. ${data.city}?`,
+    answer: `Применение утепленной отмостки из экструдированного пенополистирола (XPS) толщиной ${xpsThicknessMm} мм и шириной ${xpsWidthM} м по периметру здания предотвращает промерзание грунта под подошвой фундамента. Это позволяет возводить мелкозаглубленную монолитную ленту (МЗЛФ) или утепленную шведскую плиту (УШП) без риска морозного пучения.`
+  },
+  {
+    question: `Какие климатические нагрузки действуют в г. ${data.city}?`,
+    answer: `По СП 131.13330.2020 расчетная зимняя температура пятидневки с обеспеченностью 0.92 составляет ${data.tExtColdestFiveDays} °C. Город относится к снеговому району ${data.snowRegion} по СП 20.13330 с нормативной снеговой нагрузкой ${snowInfo.normativeSgKgM2} кг/м² (расчетная — ${snowInfo.designSgKgM2} кг/м²). Требуемое теплосопротивление наружных стен по СП 50.13330: Rreq = ${rReq} м²·°C/Вт.`
+  }
+];
+
+const related = [
+  { href: '/kalkulyatory/kalkulyator-betona/', title: 'Калькулятор бетона для фундамента', norm: 'ГОСТ 7473-2010' },
+  { href: '/kalkulyatory/kalkulyator-armatury/', title: 'Калькулятор арматуры для фундамента', norm: 'СП 63.13330.2018' },
+  { href: '/kalkulyatory/kalkulyator-utepleniya/', title: 'Калькулятор утепления стен', norm: 'СП 50.13330.2012' },
+  { href: '/kalkulyatory/kalkulyator-snegovoy-nagruzki/', title: 'Снеговая нагрузка на стропила', norm: 'СП 20.13330.2016' },
+  { href: '/kalkulyatory/kalkulyator-septika/', title: 'Калькулятор объёма септика', norm: 'СП 32.13330.2018' }
+];
+
+// Соседние города для внутренней перелинковки
+const nearbyCities = Object.entries(RUSSIAN_CITIES_CLIMATE)
+  .filter(([s, d]) => s !== slug && (d.region === data.region || Math.abs(d.Mt - data.Mt) <= 12))
+  .slice(0, 8);
+---
+
+<CalculatorLayout
+  calculatorId="kalkulyator-glubiny-promerzaniya"
+  h1={h1}
+  title={pageTitle}
+  description={pageDescription}
+  lead={leadText}
+  tldr={tldrText}
+  updatedAt="2026-11-18"
+  norms={normData.normativeBasis}
+  faq={faq}
+  relatedCalculators={related}
+  customBreadcrumbs={customBreadcrumbs}
+>
+  <div slot="calculator">
+    <FrostDepthCalculator initialCityId={slug} client:load />
+  </div>
+
+  <div slot="expert-content" class="space-y-8">
+    <!-- Сводная таблица по типам грунта в данном городе -->
+    <div class="glass-card p-6 sm:p-7 rounded-3xl border border-[var(--border)] space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-xl sm:text-2xl font-bold text-[var(--text)] tracking-tight">
+            Глубина промерзания в г. {data.city} по типам грунта (СП 22.13330.2016)
+          </h2>
+          <p class="text-xs sm:text-sm text-[var(--text-muted)] mt-1">
+            Расчёт выполнен по формулам п. 5.5.3 при нормативном температурном коэффициенте Mt = {data.Mt} (СП 131.13330.2020)
+          </p>
+        </div>
+        <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/30 whitespace-nowrap self-start sm:self-auto">
+          Mt = {data.Mt}
+        </span>
+      </div>
+
+      <div class="overflow-x-auto rounded-2xl border border-[var(--border)]">
+        <table class="w-full text-xs sm:text-sm text-left text-[var(--text)] min-w-[560px]">
+          <thead class="bg-[var(--surface-hover)] text-[var(--text-muted)] font-semibold uppercase text-[10px] sm:text-xs tracking-wider border-b border-[var(--border)]">
+            <tr>
+              <th class="px-4 py-3">Тип грунта</th>
+              <th class="px-3 py-3">Коэфф. d0</th>
+              <th class="px-3 py-3">Степень пучения</th>
+              <th class="px-3 py-3">dfn (нормативная)</th>
+              <th class="px-3 py-3">df (неотапливаемое)</th>
+              <th class="px-3 py-3">df (жилой дом kh=0.5)</th>
+              <th class="px-4 py-3">Подошва ленты</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-[var(--border)] font-mono text-xs sm:text-sm">
+            {soils.map((s) => (
+              <tr class="hover:bg-[var(--surface-hover)]/50 transition-colors">
+                <td class="px-4 py-3 font-sans font-medium text-[var(--text)]">{s.name}</td>
+                <td class="px-3 py-3 text-[var(--text-muted)]">{s.d0} м</td>
+                <td class="px-3 py-3 font-sans">
+                  <span class={`px-2 py-0.5 rounded text-[11px] font-semibold border ${
+                    s.heaving === 'Сильнопучинистый' ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20' :
+                    s.heaving === 'Среднепучинистый' ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20' :
+                    s.heaving === 'Слабопучинистый' ? 'bg-sky-500/10 text-sky-600 dark:text-sky-400 border-sky-500/20' :
+                    'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20'
+                  }`}>
+                    {s.heaving}
+                  </span>
+                </td>
+                <td class="px-3 py-3 font-bold text-amber-600 dark:text-amber-400">{s.dfn} м</td>
+                <td class="px-3 py-3 text-[var(--text-muted)]">{s.df_unheated} м</td>
+                <td class="px-3 py-3 font-semibold text-emerald-600 dark:text-emerald-400">{s.df_heated_slab} м</td>
+                <td class="px-4 py-3 font-bold text-[var(--accent)]">≥ {s.min_found_depth} м</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="text-xs text-[var(--text-muted)] leading-relaxed space-y-1">
+        <p>• <strong>dfn</strong> — нормативная глубина сезонного промерзания на открытой площадке (d0 · √Mt).</p>
+        <p>• <strong>df (жилой дом)</strong> — расчетное промерзание с учетом тепла первого этажа при полах по грунту (kh = 0.5 по Табл. 5.2 СП 22.13330).</p>
+        <p>• <strong>Подошва ленты</strong> — минимальное рекомендуемое заложение подошвы заглубленного фундамента (df + 15 см для пучинистых грунтов).</p>
+      </div>
+    </div>
+
+    <!-- Климатический паспорт региона по СП 131.13330 и СП 20.13330 -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div class="glass-card p-6 rounded-3xl border border-[var(--border)] space-y-4">
+        <h3 class="text-base font-bold text-[var(--text)] flex items-center gap-2">
+          <span>❄️</span> Климатические параметры (СП 131.13330.2020)
+        </h3>
+        <ul class="text-xs sm:text-sm space-y-2.5 text-[var(--text-muted)]">
+          <li class="flex justify-between items-center pb-2 border-b border-[var(--border)]">
+            <span>Регион / Округ:</span>
+            <span class="font-medium text-[var(--text)] font-sans">{data.region}</span>
+          </li>
+          <li class="flex justify-between items-center pb-2 border-b border-[var(--border)]">
+            <span>Температурный индекс Mt:</span>
+            <span class="font-bold text-[var(--text)] font-mono">{data.Mt}</span>
+          </li>
+          <li class="flex justify-between items-center pb-2 border-b border-[var(--border)]">
+            <span>Холодная пятидневка (об. 0.92):</span>
+            <span class="font-bold text-sky-600 dark:text-sky-400 font-mono">{data.tExtColdestFiveDays} °C</span>
+          </li>
+          <li class="flex justify-between items-center pb-2 border-b border-[var(--border)]">
+            <span>Отопительный период (продолжительность):</span>
+            <span class="font-medium text-[var(--text)] font-mono">{data.durationHeatingPeriodDays} сут</span>
+          </li>
+          <li class="flex justify-between items-center">
+            <span>Градусо-сутки (ГСОП):</span>
+            <span class="font-bold text-amber-600 dark:text-amber-400 font-mono">{data.GSOP}</span>
+          </li>
+        </ul>
+      </div>
+
+      <div class="glass-card p-6 rounded-3xl border border-[var(--border)] space-y-4">
+        <h3 class="text-base font-bold text-[var(--text)] flex items-center gap-2">
+          <span>🏗️</span> Конструктивные требования (СП 20 / СП 50)
+        </h3>
+        <ul class="text-xs sm:text-sm space-y-2.5 text-[var(--text-muted)]">
+          <li class="flex justify-between items-center pb-2 border-b border-[var(--border)]">
+            <span>Снеговой район РФ:</span>
+            <span class="font-bold text-[var(--text)] font-mono">{data.snowRegion} район</span>
+          </li>
+          <li class="flex justify-between items-center pb-2 border-b border-[var(--border)]">
+            <span>Нормативный снег Sg (земля):</span>
+            <span class="font-bold text-[var(--text)] font-mono">{snowInfo.normativeSgKgM2} кг/м² ({snowInfo.normativeSgKPa} кПа)</span>
+          </li>
+          <li class="flex justify-between items-center pb-2 border-b border-[var(--border)]">
+            <span>Расчетный снег (с γf=1.4):</span>
+            <span class="font-bold text-amber-600 dark:text-amber-400 font-mono">{snowInfo.designSgKgM2} кг/м²</span>
+          </li>
+          <li class="flex justify-between items-center pb-2 border-b border-[var(--border)]">
+            <span>Теплосопротивление стен Rreq:</span>
+            <span class="font-bold text-emerald-600 dark:text-emerald-400 font-mono">{rReq} м²·°C/Вт</span>
+          </li>
+          <li class="flex justify-between items-center">
+            <span>Утепленная отмостка XPS:</span>
+            <span class="font-bold text-[var(--text)] font-sans">≥ {xpsThicknessMm} мм (ширина {xpsWidthM} м)</span>
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Инженерное руководство по фундаментам для этого города -->
+    <div class="glass-card p-6 sm:p-8 rounded-3xl border border-[var(--border)] space-y-4">
+      <h3 class="text-lg font-bold text-[var(--text)]">
+        Инженерные рекомендации по устройству фундаментов в г. {data.city}
+      </h3>
+      <div class="text-xs sm:text-sm text-[var(--text-muted)] leading-relaxed space-y-3">
+        <p>
+          В климатических условиях г. {data.city} глубина сезонного промерзания грунта достигает <strong>{clayInfo.dfn} м</strong> на пучинистых суглинках. При высоком уровне грунтовых вод (УГВ выше {clayInfo.dfn + 0.5} м от поверхности) пучение способно деформировать неглубоко заложенные конструкции с силой до 10–15 тонн на квадратный метр боковой поверхности ленты.
+        </p>
+        <p>
+          <strong>Рекомендуемые варианты фундаментов:</strong>
+        </p>
+        <ul class="list-disc pl-5 space-y-1.5">
+          <li>
+            <strong>Заглубленный ленточный фундамент:</strong> подошва монолитной ленты должна располагаться на отметке не выше <strong>–{(clayInfo.df_unheated + 0.15).toFixed(2)} м</strong> для неотапливаемых построек или <strong>–{clayInfo.min_found_depth} м</strong> для жилых домов с непрерывным отоплением.
+          </li>
+          <li>
+            <strong>Мелкозаглубленная лента (МЗЛФ) или утепленная плита (УШП):</strong> допустима глубина заложения 0.4–0.5 м только при обязательном комплексном утеплении — устройстве несъемной термоизоляции цоколя и горизонтальной утепленной отмостки XPS толщиной {xpsThicknessMm} мм на ширину {xpsWidthM} м со сбросом ливневых вод.
+          </li>
+          <li>
+            <strong>Свайно-ростверковый фундамент:</strong> глубина бурения буронабивных или завинчивания винтовых свай должна составлять не менее <strong>{(clayInfo.df_unheated + 0.5).toFixed(2)} м</strong>, с обязательным воздушным зазором 10–15 см под ростверком для компенсации подъема грунта зимой.
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Блок внутренней перелинковки по другим городам -->
+    <div class="glass-card p-6 rounded-3xl border border-[var(--border)] space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-[var(--text)]">
+          Глубина промерзания в других городах ({data.region})
+        </h3>
+        <a
+          href="/kalkulyatory/kalkulyator-glubiny-promerzaniya/"
+          class="text-xs font-semibold text-[var(--accent)] hover:underline"
+        >
+          Все 50+ городов РФ →
+        </a>
+      </div>
+      <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
+        {nearbyCities.map(([cSlug, cData]) => (
+          <a
+            href={`/kalkulyatory/kalkulyator-glubiny-promerzaniya/${cSlug}/`}
+            class="p-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] hover:border-[var(--accent)] hover:bg-[var(--surface-hover)] transition-all text-xs"
+          >
+            <div class="font-bold text-[var(--text)]">{cData.city}</div>
+            <div class="text-[11px] text-[var(--text-muted)] mt-0.5">
+              dfn = {(0.23 * Math.sqrt(cData.Mt)).toFixed(2)} м
+            </div>
+          </a>
+        ))}
+      </div>
+    </div>
+  </div>
+</CalculatorLayout>

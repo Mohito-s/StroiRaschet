@@ -1,0 +1,367 @@
+---
+import { SEARCH_ITEMS } from '../../data/searchCatalog';
+---
+
+<div
+  id="spotlight-modal"
+  class="fixed inset-0 z-50 hidden items-start justify-center pt-12 sm:pt-20 px-3 sm:px-4 bg-black/60 backdrop-blur-md transition-opacity duration-200"
+  role="dialog"
+  aria-modal="true"
+  aria-label="Быстрый поиск по калькуляторам и статьям"
+>
+  <div
+    id="spotlight-card"
+    class="w-full max-w-2xl glass-card rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-2xl overflow-hidden flex flex-col h-[75vh] sm:h-[560px] max-h-[85vh] transform transition-all duration-200 scale-95 opacity-0"
+  >
+    <!-- Header: Search input -->
+    <div class="relative flex items-center px-4 py-3 border-b border-[var(--border)] gap-2.5 shrink-0">
+      <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-[var(--accent)] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="11" cy="11" r="8"/>
+        <path d="m21 21-4.3-4.3"/>
+      </svg>
+      <input
+        type="text"
+        inputmode="search"
+        id="spotlight-input"
+        class="w-full bg-transparent text-[var(--text)] placeholder-[var(--text-muted)] text-sm sm:text-base focus:outline-none min-h-[38px]"
+        placeholder="Поиск калькулятора или нормы..."
+        autocomplete="off"
+        spellcheck="false"
+      />
+      <button
+        type="button"
+        id="spotlight-clear-btn"
+        class="hidden w-6 h-6 rounded-full bg-[var(--surface-hover)] hover:bg-[var(--border)] text-[var(--text-muted)] hover:text-[var(--text)] text-xs flex items-center justify-center transition-colors shrink-0 cursor-pointer"
+        aria-label="Очистить поиск"
+      >
+        ✕
+      </button>
+      <kbd class="hidden sm:inline-flex items-center shrink-0 px-2 py-1 text-[10px] font-mono rounded border border-[var(--border)] bg-[var(--surface-hover)] text-[var(--text-muted)]">
+        ESC
+      </kbd>
+      <button
+        type="button"
+        id="spotlight-close-btn"
+        class="w-8 h-8 rounded-xl bg-[var(--surface-hover)] hover:bg-[var(--border)] text-[var(--text-muted)] hover:text-[var(--text)] flex items-center justify-center text-xs font-bold transition-all shrink-0 cursor-pointer"
+        aria-label="Закрыть поиск"
+        title="Закрыть поиск"
+      >
+        ✕
+      </button>
+    </div>
+
+    <!-- Filter chips (2x2 grid on mobile, 4 columns on desktop - NOTHING goes off-screen!) -->
+    <div class="p-2 sm:px-4 sm:py-2 border-b border-[var(--border)] bg-[var(--surface-hover)]/30 shrink-0">
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-xs">
+        <button
+          type="button"
+          data-spotlight-filter="all"
+          class="spotlight-chip active-chip px-2.5 py-1.5 rounded-xl font-semibold bg-[var(--accent)] text-[var(--btn-text)] text-center transition-all cursor-pointer truncate"
+        >
+          Все (25)
+        </button>
+        <button
+          type="button"
+          data-spotlight-filter="calculator"
+          class="spotlight-chip px-2.5 py-1.5 rounded-xl font-medium text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-hover)] text-center transition-all cursor-pointer truncate"
+        >
+          Калькуляторы (18)
+        </button>
+        <button
+          type="button"
+          data-spotlight-filter="article"
+          class="spotlight-chip px-2.5 py-1.5 rounded-xl font-medium text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-hover)] text-center transition-all cursor-pointer truncate"
+        >
+          Статьи (3)
+        </button>
+        <button
+          type="button"
+          data-spotlight-filter="page"
+          class="spotlight-chip px-2.5 py-1.5 rounded-xl font-medium text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-hover)] text-center transition-all cursor-pointer truncate"
+        >
+          Разделы (4)
+        </button>
+      </div>
+    </div>
+
+    <!-- Results list container: flex-1 takes entire remaining height so modal NEVER jumps in size -->
+    <div id="spotlight-results" class="flex-1 overflow-y-auto p-2 space-y-1 divide-y divide-[var(--border)]/30 divide-dashed">
+      <!-- Generated via client script -->
+    </div>
+
+    <!-- Empty state -->
+    <div id="spotlight-empty" class="hidden flex-1 flex flex-col items-center justify-center p-8 text-center space-y-2">
+      <div class="text-3xl">🔍</div>
+      <p class="text-sm font-semibold text-[var(--text)]">Ничего не найдено</p>
+      <p class="text-xs text-[var(--text-muted)] max-w-sm mx-auto">
+        Попробуйте изменить запрос, например: <span class="text-[var(--accent)]">бетон</span>, <span class="text-[var(--accent)]">арматура</span>, <span class="text-[var(--accent)]">кирпич</span> или <span class="text-[var(--accent)]">кровля</span>.
+      </p>
+    </div>
+
+    <!-- Footer helper hint -->
+    <div class="px-4 py-2.5 border-t border-[var(--border)] bg-[var(--surface-hover)]/40 flex items-center justify-between text-[11px] text-[var(--text-muted)] shrink-0">
+      <div class="hidden sm:flex items-center gap-3">
+        <span><kbd class="font-mono text-[10px] px-1 py-0.5 rounded border border-[var(--border)]">↑</kbd> <kbd class="font-mono text-[10px] px-1 py-0.5 rounded border border-[var(--border)]">↓</kbd> навигация</span>
+        <span><kbd class="font-mono text-[10px] px-1.5 py-0.5 rounded border border-[var(--border)]">↵</kbd> открыть</span>
+        <span><kbd class="font-mono text-[10px] px-1 py-0.5 rounded border border-[var(--border)]">ESC</kbd> закрыть</span>
+      </div>
+      <div class="text-xs font-medium text-[var(--accent)]">
+        СтройРасчёт • 18 калькуляторов по СП/ГОСТ
+      </div>
+    </div>
+  </div>
+</div>
+
+<script define:vars={{ searchCatalog: SEARCH_ITEMS }}>
+  let spotlightAbortController = null;
+
+  function initSpotlight() {
+    if (spotlightAbortController) {
+      spotlightAbortController.abort();
+    }
+    spotlightAbortController = new AbortController();
+    const { signal } = spotlightAbortController;
+
+    const modal = document.getElementById('spotlight-modal');
+    const card = document.getElementById('spotlight-card');
+    const input = document.getElementById('spotlight-input');
+    const resultsContainer = document.getElementById('spotlight-results');
+    const emptyState = document.getElementById('spotlight-empty');
+    const clearBtn = document.getElementById('spotlight-clear-btn');
+    const closeBtn = document.getElementById('spotlight-close-btn');
+    const chips = document.querySelectorAll('.spotlight-chip');
+
+    let currentFilter = 'all';
+    let selectedIndex = 0;
+    let filteredItems = [];
+
+    const openSpotlight = () => {
+      if (!modal || !card || !input) return;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      requestAnimationFrame(() => {
+        card.classList.remove('scale-95', 'opacity-0');
+        card.classList.add('scale-100', 'opacity-100');
+        input.focus();
+        input.select();
+      });
+      renderResults();
+    };
+
+    const closeSpotlight = () => {
+      if (!modal || !card) return;
+      card.classList.remove('scale-100', 'opacity-100');
+      card.classList.add('scale-95', 'opacity-0');
+      setTimeout(() => {
+        modal.classList.remove('flex');
+        modal.classList.add('hidden');
+      }, 150);
+    };
+
+    // Filter items
+    function getMatches() {
+      const query = (input?.value || '').trim().toLowerCase();
+      return searchCatalog.filter((item) => {
+        if (currentFilter !== 'all' && item.category !== currentFilter) {
+          return false;
+        }
+        if (!query) return true;
+
+        const titleMatch = item.title.toLowerCase().includes(query);
+        const normMatch = (item.normCode || '').toLowerCase().includes(query);
+        const descMatch = (item.description || '').toLowerCase().includes(query);
+        const keywordMatch = (item.keywords || []).some((kw) => kw.toLowerCase().includes(query));
+
+        return titleMatch || normMatch || descMatch || keywordMatch;
+      });
+    }
+
+    function renderResults() {
+      if (!resultsContainer || !emptyState) return;
+      filteredItems = getMatches();
+
+      if (clearBtn) {
+        if (input && input.value) {
+          clearBtn.classList.remove('hidden');
+        } else {
+          clearBtn.classList.add('hidden');
+        }
+      }
+
+      if (filteredItems.length === 0) {
+        resultsContainer.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+      if (selectedIndex >= filteredItems.length) {
+        selectedIndex = 0;
+      }
+
+      const categoryBadges = {
+        calculator: '📐 Калькулятор',
+        article: '📖 Статья',
+        page: '🧭 Раздел'
+      };
+
+      const html = filteredItems
+        .map((item, idx) => {
+          const isSelected = idx === selectedIndex;
+          const normHtml = item.normCode
+            ? `<span class="text-[10px] px-1.5 py-0.5 rounded font-mono border border-[var(--border)] bg-[var(--surface-hover)] text-[var(--accent)] shrink-0">${item.normCode}</span>`
+            : '';
+
+          return `
+            <a
+              href="${item.url}"
+              data-index="${idx}"
+              class="spotlight-item flex items-center justify-between gap-3 p-3 rounded-xl transition-all cursor-pointer ${
+                isSelected
+                  ? 'bg-[var(--accent)]/15 border border-[var(--accent)] shadow-sm'
+                  : 'hover:bg-[var(--surface-hover)] border border-transparent'
+              }"
+            >
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-8 h-8 rounded-lg bg-[var(--surface-hover)] border border-[var(--border)] flex items-center justify-center text-[var(--accent)] text-xs shrink-0 font-bold">
+                  ${item.category === 'calculator' ? '📐' : item.category === 'article' ? '📄' : '🔗'}
+                </div>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="text-sm font-semibold text-[var(--text)] truncate">
+                      ${item.title}
+                    </span>
+                    ${normHtml}
+                  </div>
+                  <p class="text-xs text-[var(--text-muted)] line-clamp-1 mt-0.5">
+                    ${item.description}
+                  </p>
+                </div>
+              </div>
+              <div class="text-[10px] px-2 py-0.5 rounded-full bg-[var(--surface-hover)] text-[var(--text-muted)] shrink-0 hidden sm:block">
+                ${categoryBadges[item.category] || item.categoryLabel}
+              </div>
+            </a>
+          `;
+        })
+        .join('');
+
+      resultsContainer.innerHTML = html;
+
+      // Click on item
+      resultsContainer.querySelectorAll('.spotlight-item').forEach((el) => {
+        el.addEventListener('click', () => {
+          closeSpotlight();
+        }, { signal });
+      });
+    }
+
+    // Input listener
+    input?.addEventListener('input', () => {
+      selectedIndex = 0;
+      renderResults();
+    }, { signal });
+
+    // Clear input
+    clearBtn?.addEventListener('click', () => {
+      if (input) {
+        input.value = '';
+        input.focus();
+        selectedIndex = 0;
+        renderResults();
+      }
+    }, { signal });
+
+    // Close button click
+    closeBtn?.addEventListener('click', () => {
+      closeSpotlight();
+    }, { signal });
+
+    // Filter chips click
+    chips.forEach((chip) => {
+      chip.addEventListener('click', () => {
+        const filter = chip.getAttribute('data-spotlight-filter') || 'all';
+        currentFilter = filter;
+        chips.forEach((c) => {
+          if (c === chip) {
+            c.classList.add('bg-[var(--accent)]', 'text-[var(--btn-text)]', 'font-semibold');
+            c.classList.remove('text-[var(--text-muted)]', 'font-medium');
+          } else {
+            c.classList.remove('bg-[var(--accent)]', 'text-[var(--btn-text)]', 'font-semibold');
+            c.classList.add('text-[var(--text-muted)]', 'font-medium');
+          }
+        });
+        selectedIndex = 0;
+        renderResults();
+      }, { signal });
+    });
+
+    // Keyboard navigation (arrows + enter + ESC)
+    document.addEventListener('keydown', (e) => {
+      // Open with Cmd+K / Ctrl+K
+      if ((e.metaKey || e.ctrlKey) && (e.key === 'k' || e.key === 'K' || e.key === 'л' || e.key === 'Л')) {
+        e.preventDefault();
+        if (modal?.classList.contains('hidden')) {
+          openSpotlight();
+        } else {
+          closeSpotlight();
+        }
+        return;
+      }
+
+      if (!modal || modal.classList.contains('hidden')) return;
+
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        closeSpotlight();
+        return;
+      }
+
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        if (filteredItems.length > 0) {
+          selectedIndex = (selectedIndex + 1) % filteredItems.length;
+          renderResults();
+          const activeEl = resultsContainer?.querySelector(`[data-index="${selectedIndex}"]`);
+          activeEl?.scrollIntoView({ block: 'nearest' });
+        }
+        return;
+      }
+
+      if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        if (filteredItems.length > 0) {
+          selectedIndex = (selectedIndex - 1 + filteredItems.length) % filteredItems.length;
+          renderResults();
+          const activeEl = resultsContainer?.querySelector(`[data-index="${selectedIndex}"]`);
+          activeEl?.scrollIntoView({ block: 'nearest' });
+        }
+        return;
+      }
+
+      if (e.key === 'Enter') {
+        if (filteredItems.length > 0 && filteredItems[selectedIndex]) {
+          e.preventDefault();
+          window.location.href = filteredItems[selectedIndex].url;
+        }
+      }
+    }, { signal });
+
+    // Backdrop click
+    modal?.addEventListener('click', (e) => {
+      if (e.target === modal) {
+        closeSpotlight();
+      }
+    }, { signal });
+
+    // Global trigger buttons [data-open-spotlight]
+    document.querySelectorAll('[data-open-spotlight]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        openSpotlight();
+      }, { signal });
+    });
+  }
+
+  document.addEventListener('astro:page-load', initSpotlight);
+</script>
