@@ -1,0 +1,44 @@
+name: CI
+
+# Запуск: каждый пуш в main, каждый PR в main, и вручную из вкладки Actions
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+# Не копить очередь: новый пуш отменяет устаревший прогон
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Types, Tests, Build, SEO
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies (npm ci по lock-файлу)
+        run: npm ci
+
+      - name: TypeScript check (0 ошибок)
+        run: npm run check:types
+
+      - name: Unit tests — нормативная математика СП/ГОСТ (Vitest)
+        run: npm test
+
+      - name: Build (Astro 5 SSG)
+        run: npm run build
+
+      - name: SEO audit (мета-теги, JSON-LD, sitemap по dist/)
+        run: npm run check:seo
