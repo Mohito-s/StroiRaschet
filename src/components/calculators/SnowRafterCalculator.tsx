@@ -6,10 +6,17 @@ import { NumericInput } from './common/NumericInput';
 import { SegmentedControl } from './common/SegmentedControl';
 import { getUrlString, getUrlBoolean, syncUrlParams } from '../../lib/calc/urlSync';
 
-export function SnowRafterCalculator() {
+export interface SnowRafterCalculatorProps {
+  initialRegion?: SnowRegion;
+}
+
+const VALID_REGIONS: string[] = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
+
+export function SnowRafterCalculator({ initialRegion }: SnowRafterCalculatorProps = {}) {
+  const defaultRegion: SnowRegion = initialRegion && VALID_REGIONS.includes(initialRegion) ? initialRegion : 'III';
   const [region, setRegion] = useState<SnowRegion>(() => {
-    const r = getUrlString('reg', 'III') as SnowRegion;
-    return ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'].includes(r) ? r : 'III';
+    const r = getUrlString('reg', String(defaultRegion)) as SnowRegion;
+    return VALID_REGIONS.includes(r) ? r : defaultRegion;
   });
   const [roofSlopeDeg, setRoofSlopeDeg] = useState<string>(() => getUrlString('slope', '25'));
   const [rafterLengthM, setRafterLengthM] = useState<string>(() => getUrlString('len', '4.0'));
@@ -24,7 +31,7 @@ export function SnowRafterCalculator() {
 
   const [result, setResult] = useState<SnowRafterResult | null>(() => {
     try {
-      const reg = (['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'].includes(getUrlString('reg', 'III')) ? getUrlString('reg', 'III') : 'III') as SnowRegion;
+      const reg = (VALID_REGIONS.includes(getUrlString('reg', String(defaultRegion))) ? getUrlString('reg', String(defaultRegion)) : defaultRegion) as SnowRegion;
       const rt = (['proflist', 'metallocherepica', 'shinglas', 'ondulin', 'slate', 'ceramic'].includes(getUrlString('mat', 'metallocherepica')) ? getUrlString('mat', 'metallocherepica') : 'metallocherepica') as RoofingType;
       return calculateSnowRafter({
         region: reg,
@@ -69,7 +76,7 @@ export function SnowRafterCalculator() {
 
       // Sync state to URL params via history.replaceState (Pillar 3: 1-click share)
       syncUrlParams({
-        reg: region !== 'III' ? region : undefined,
+        reg: region !== defaultRegion ? region : undefined,
         slope: roofSlopeDeg !== '25' ? roofSlopeDeg : undefined,
         len: rafterLengthM !== '4.0' ? rafterLengthM : undefined,
         step: rafterStepM !== '0.6' ? rafterStepM : undefined,

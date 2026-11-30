@@ -2,8 +2,17 @@
 import CalculatorLayout from '../../layouts/CalculatorLayout.astro';
 import { SnowRafterCalculator } from '../../components/calculators/SnowRafterCalculator';
 import { NORMATIVE_REGISTRY } from '../../data/norms';
+import { RUSSIAN_CITIES_CLIMATE, SNOW_REGIONS_SP20 } from '../../data/engineeringNorms';
 
 const normData = NORMATIVE_REGISTRY['kalkulyator-snegovoy-nagruzki'];
+
+// Группировка 50+ городов РФ по снеговым районам СП 20.13330.2016
+const citiesBySnowRegion = Object.entries(RUSSIAN_CITIES_CLIMATE).reduce((acc, [slug, data]) => {
+  if (!acc[data.snowRegion]) acc[data.snowRegion] = [];
+  acc[data.snowRegion].push({ slug, city: data.city, region: data.region });
+  return acc;
+}, {} as Record<string, Array<{ slug: string; city: string; region: string }>>);
+const snowOrder = (['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'] as const).filter((r) => citiesBySnowRegion[r]);
 
 const faq = [
   {
@@ -64,6 +73,52 @@ const related = [
         <div>3. Изгибающий момент: <strong>M = q · L² / 8</strong></div>
         <div>4. Момент сопротивления: <strong>W = b · h² / 6</strong></div>
         <div>5. Напряжение древесины: <strong>σ = M / W ≤ Rm (130 кгс/см²)</strong></div>
+      </div>
+    </div>
+
+    <!-- Каталог городов РФ по снеговым районам (Programmatic SEO Hub) -->
+    <div class="glass-card p-6 sm:p-8 rounded-3xl border border-[var(--border)] space-y-6">
+      <div>
+        <h3 class="text-xl font-bold text-[var(--text)]">
+          Снеговая нагрузка по городам России (СП 20.13330.2016)
+        </h3>
+        <p class="text-xs sm:text-sm text-[var(--text-muted)] mt-1">
+          Выберите свой город для просмотра снегового района, таблицы нагрузки по уклонам кровли и рекомендаций по стропильной системе:
+        </p>
+      </div>
+
+      <div class="space-y-6">
+        {snowOrder.map((regionId) => {
+          const info = SNOW_REGIONS_SP20[regionId];
+          const cityList = citiesBySnowRegion[regionId];
+          return (
+            <div class="space-y-2.5">
+              <div class="flex flex-wrap items-center gap-2">
+                <h4 class="text-xs uppercase font-bold tracking-wider text-[var(--accent)]">
+                  {regionId} район — Sg {info.normativeSgKgM2} кг/м²
+                </h4>
+                <span class="text-[11px] text-[var(--text-muted)]">
+                  расчётная {info.designSgKgM2} кг/м² (γf = 1.4)
+                </span>
+              </div>
+              <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
+                {cityList.map((c) => (
+                  <a
+                    href={`/kalkulyatory/kalkulyator-snegovoy-nagruzki/${c.slug}/`}
+                    class="p-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] hover:border-[var(--accent)] hover:bg-[var(--surface-hover)] transition-all text-xs group"
+                  >
+                    <div class="font-bold text-[var(--text)] group-hover:text-[var(--accent)] transition-colors">
+                      {c.city}
+                    </div>
+                    <div class="text-[11px] text-[var(--text-muted)] mt-0.5 font-mono">
+                      скат 35°: {Math.round(info.designSgKgM2 * 0.8333)} кг/м²
+                    </div>
+                  </a>
+                ))}
+              </div>
+            </div>
+          );
+        })}
       </div>
     </div>
   </div>

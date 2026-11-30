@@ -1,0 +1,280 @@
+---
+import CalculatorLayout from '../../../layouts/CalculatorLayout.astro';
+import { SnowRafterCalculator, } from '../../../components/calculators/SnowRafterCalculator';
+import type { SnowRegion } from '../../../lib/calc/snowRafter';
+import { NORMATIVE_REGISTRY } from '../../../data/norms';
+import {
+  RUSSIAN_CITIES_CLIMATE,
+  SNOW_REGIONS_SP20,
+  getSnowSlopeFactorMu,
+  type RussianCityClimateData,
+  type SnowRegionNorm
+} from '../../../data/engineeringNorms';
+
+export async function getStaticPaths() {
+  return Object.entries(RUSSIAN_CITIES_CLIMATE)
+    .filter(([, data]) => data.snowRegion)
+    .map(([slug, data]) => ({
+      params: { city: slug },
+      props: { slug, data }
+    }));
+}
+
+interface Props {
+  slug: string;
+  data: RussianCityClimateData;
+}
+
+const { slug, data } = Astro.props;
+const normData = NORMATIVE_REGISTRY['kalkulyator-snegovoy-nagruzki'];
+
+// 1. Нормативные данные снегового района города по СП 20.13330.2016 (Таблица 10.1)
+const snowInfo: SnowRegionNorm = SNOW_REGIONS_SP20[data.snowRegion];
+
+// 2. Таблица нагрузки на скат по углам наклона кровли: S0 = Sg · mu (схема Б.1 СП 20.13330)
+const slopes = [0, 15, 25, 35, 45, 55, 60];
+const slopeTable = slopes.map((deg) => {
+  const mu = getSnowSlopeFactorMu(deg);
+  return {
+    deg,
+    mu: Math.round(mu * 100) / 100,
+    normativeKgM2: Math.round(snowInfo.normativeSgKgM2 * mu),
+    designKgM2: Math.round(snowInfo.designSgKgM2 * mu)
+  };
+});
+
+const typical = slopeTable.find((s) => s.deg === 35)!;
+
+// 3. Рекомендации по снегозадержанию в зависимости от района
+const barrierStepM = data.snowRegion === 'I' || data.snowRegion === 'II' ? 'по желанию' : data.snowRegion === 'III' ? '2.0–2.5' : data.snowRegion === 'IV' ? '1.5–2.0' : data.snowRegion === 'V' ? '1.2–1.5' : 'не более 1.2';
+const barrierRows = data.snowRegion === 'I' ? 0 : data.snowRegion === 'II' ? 1 : data.snowRegion === 'III' ? 2 : 3;
+
+const h1 = `Снеговая нагрузка на кровлю в г. ${data.city}`;
+const pageTitle = `Снеговая нагрузка в г. ${data.city} — ${data.snowRegion} район, СП 20.13330`;
+const pageDescription = `Снеговой район ${data.snowRegion} в г. ${data.city}: Sg = ${snowInfo.normativeSgKgM2} кг/м², расчётная ${snowInfo.designSgKgM2} кг/м² (γf=1.4). Таблица нагрузки по уклонам кровли и онлайн-расчёт стропил.`;
+const leadText = `Справочные данные снеговой нагрузки для г. ${data.city} (${data.region}) по СП 20.13330.2016 «Нагрузки и воздействия» и СП 131.13330.2020 «Строительная климатология». Интерактивный расчёт стропильной системы с учётом района и уклона кровли.`;
+const tldrText = `Город ${data.city} относится к ${data.snowRegion} снеговому району: нормативный вес снегового покрова Sg = ${snowInfo.normativeSgKgM2} кг/м², расчётная нагрузка с коэффициентом надёжности γf = 1.4 составляет ${snowInfo.designSgKgM2} кг/м². Для типовой кровли с уклоном 35° нагрузка на скат снижается до ${typical.designKgM2} кг/м² (μ = ${typical.mu}), а при уклоне от 60° снег не учитывается вовсе.`;
+
+const customBreadcrumbs = [
+  { name: 'Калькуляторы', item: '/kalkulyatory/' },
+  { name: 'Снеговая нагрузка на стропила', item: '/kalkulyatory/kalkulyator-snegovoy-nagruzki/' },
+  { name: `г. ${data.city}`, item: `/kalkulyatory/kalkulyator-snegovoy-nagruzki/${slug}/` }
+];
+
+const faq = [
+  {
+    question: `Какой снеговой район у г. ${data.city} и какая снеговая нагрузка?`,
+    answer: `Согласно карте 1 Приложения Ж СП 20.13330.2016 город ${data.city} относится к ${data.snowRegion} снеговому району. Нормативный вес снегового покрова земли Sg = ${snowInfo.normativeSgKgM2} кг/м² (${snowInfo.normativeSgKPa} кПа). Расчётная нагрузка с коэффициентом надёжности по снеговой нагрузке γf = 1.4 составляет ${snowInfo.designSgKgM2} кг/м² (${snowInfo.designSgKPa} кПа).`
+  },
+  {
+    question: `Как рассчитать снеговую нагрузку на кровлю в г. ${data.city} по уклону ската?`,
+    answer: `По схеме Б.1 СП 20.13330.2016 для двускатных кровель коэффициент перехода mu принимается: при уклоне до 30° — mu = 1.0; при 30° < уклон < 60° — mu = (60 − уклон) / 30; при уклоне 60° и более — mu = 0 (снег не учитывается). Для типового ската 35° в г. ${data.city} нагрузка на скат составит ${typical.normativeKgM2} кг/м² нормативной и ${typical.designKgM2} кг/м² расчётной.`
+  },
+  {
+    question: `Нужны ли снегозадержатели на кровле в г. ${data.city}?`,
+    answer: `Для ${data.snowRegion} снегового района установка снегозадержателей обязательна над входами, дорожками и парковками: при скатах с уклоном более 15° и расчётной нагрузке ${snowInfo.designSgKgM2} кг/м² сход снежной шапки представляет реальную опасность. Рекомендуемый шаг трубчатых снегозадержателей в 2 ряда — ${barrierStepM} м, при этом крайний ряд ставится на расстоянии 30–50 см от карнизного свеса.`
+  },
+  {
+    question: `Как подобрать сечение стропил для снеговой нагрузки в г. ${data.city}?`,
+    answer: `Полная погонная нагрузка на стропильную ногу складывается из снеговой (Sg · mu · cos(уклон)) и собственного веса кровли (металлочерепица ~15 кг/м², с утеплением +15 кг/м²). Для типового пролёта 4 м в г. ${data.city} стартовым решением является доска 50×200 мм с шагом 0.6 м — проверьте её в интерактивном калькуляторе выше: он рассчитает изгибающий момент, напряжение изгиба и максимальный допустимый шаг по СП 64.13330.2017 (расчётное сопротивление изгибу древесины 2 сорта — 130 кгс/см²).`
+  }
+];
+
+const related = [
+  { href: '/kalkulyatory/kalkulyator-krovli/', title: 'Калькулятор площади кровли', norm: 'СП 17.13330.2017' },
+  { href: '/kalkulyatory/kalkulyator-pilomaterialov/', title: 'Калькулятор пиломатериалов', norm: 'ГОСТ 8486-86' },
+  { href: '/kalkulyatory/kalkulyator-glubiny-promerzaniya/', title: 'Глубина промерзания грунта', norm: 'СП 22.13330.2016' },
+  { href: '/kalkulyatory/kalkulyator-utepleniya/', title: 'Калькулятор утепления кровли', norm: 'СП 50.13330.2012' }
+];
+
+// Соседние города для внутренней перелинковки: тот же снеговой район или тот же федеральный округ
+const nearbyCities = Object.entries(RUSSIAN_CITIES_CLIMATE)
+  .filter(([s, d]) => s !== slug && (d.snowRegion === data.snowRegion || d.region === data.region))
+  .slice(0, 8);
+---
+
+<CalculatorLayout
+  calculatorId="kalkulyator-snegovoy-nagruzki"
+  h1={h1}
+  title={pageTitle}
+  description={pageDescription}
+  lead={leadText}
+  tldr={tldrText}
+  updatedAt="2026-12-01"
+  norms={normData.normativeBasis}
+  faq={faq}
+  relatedCalculators={related}
+  customBreadcrumbs={customBreadcrumbs}
+>
+  <div slot="calculator">
+    <SnowRafterCalculator initialRegion={data.snowRegion as SnowRegion} client:load />
+  </div>
+
+  <div slot="expert-content" class="space-y-8">
+    <!-- Сводная таблица нагрузки по уклонам ската для данного города -->
+    <div class="glass-card p-6 sm:p-7 rounded-3xl border border-[var(--border)] space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-xl sm:text-2xl font-bold text-[var(--text)] tracking-tight">
+            Снеговая нагрузка в г. {data.city} по уклонам кровли (СП 20.13330.2016)
+          </h2>
+          <p class="text-xs sm:text-sm text-[var(--text-muted)] mt-1">
+            S0 = Sg · mu по схеме Б.1 для двускатных кровель; Sg района {data.snowRegion} = {snowInfo.normativeSgKgM2} кг/м²
+          </p>
+        </div>
+        <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-500/30 whitespace-nowrap self-start sm:self-auto">
+          {data.snowRegion} район
+        </span>
+      </div>
+
+      <div class="overflow-x-auto rounded-2xl border border-[var(--border)]">
+        <table class="w-full text-xs sm:text-sm text-left text-[var(--text)] min-w-[560px]">
+          <thead class="bg-[var(--surface-hover)] text-[var(--text-muted)] font-semibold uppercase text-[10px] sm:text-xs tracking-wider border-b border-[var(--border)]">
+            <tr>
+              <th class="px-4 py-3">Уклон ската</th>
+              <th class="px-3 py-3">Коэфф. mu</th>
+              <th class="px-3 py-3">Sg · mu (норматив)</th>
+              <th class="px-4 py-3">Расчётная (γf = 1.4)</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-[var(--border)] font-mono text-xs sm:text-sm">
+            {slopeTable.map((s) => (
+              <tr class={`hover:bg-[var(--surface-hover)]/50 transition-colors ${s.deg === 35 ? 'bg-[var(--surface-hover)]/30' : ''}`}>
+                <td class="px-4 py-3 font-sans font-medium text-[var(--text)]">
+                  {s.deg}° {s.deg === 0 ? '(плоская)' : s.deg === 60 ? '(предел)' : ''}
+                </td>
+                <td class="px-3 py-3 text-[var(--text-muted)]">{s.mu}</td>
+                <td class="px-3 py-3 text-[var(--text-muted)]">{s.normativeKgM2} кг/м²</td>
+                <td class={`px-4 py-3 font-bold ${s.designKgM2 === 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}`}>
+                  {s.designKgM2} кг/м²
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="text-xs text-[var(--text-muted)] leading-relaxed space-y-1">
+        <p>• <strong>mu</strong> — коэффициент перехода от веса снегового покрова земли к нагрузке на покрытие (Приложение Б, схема Б.1 СП 20.13330.2016).</p>
+        <p>• <strong>Нормативное значение</strong> — вес снегового покрова Sg Таблицы 10.1 без коэффициента надёжности.</p>
+        <p>• <strong>Расчётное значение</strong> — основная нагрузка для подбора сечения стропил: Sg · γf = 1.4 (п. 10.12 СП 20.13330).</p>
+      </div>
+    </div>
+
+    <!-- Климатический и нормативный паспорт города -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div class="glass-card p-6 rounded-3xl border border-[var(--border)] space-y-4">
+        <h3 class="text-base font-bold text-[var(--text)] flex items-center gap-2">
+          <span>🌨️</span> Снеговой район по СП 20.13330.2016
+        </h3>
+        <ul class="text-xs sm:text-sm space-y-2.5 text-[var(--text-muted)]">
+          <li class="flex justify-between items-center pb-2 border-b border-[var(--border)]">
+            <span>Город / Округ:</span>
+            <span class="font-medium text-[var(--text)] font-sans">{data.city} ({data.region})</span>
+          </li>
+          <li class="flex justify-between items-center pb-2 border-b border-[var(--border)]">
+            <span>Снеговой район (карта 1, Прил. Ж):</span>
+            <span class="font-bold text-[var(--text)] font-mono">{data.snowRegion}</span>
+          </li>
+          <li class="flex justify-between items-center pb-2 border-b border-[var(--border)]">
+            <span>Нормативный Sg (земля):</span>
+            <span class="font-bold text-[var(--text)] font-mono">{snowInfo.normativeSgKgM2} кг/м²</span>
+          </li>
+          <li class="flex justify-between items-center pb-2 border-b border-[var(--border)]">
+            <span>Расчётный Sg (γf = 1.4):</span>
+            <span class="font-bold text-amber-600 dark:text-amber-400 font-mono">{snowInfo.designSgKgM2} кг/м²</span>
+          </li>
+          <li class="flex justify-between items-center">
+            <span>Профиль района:</span>
+            <span class="font-medium text-[var(--text)] font-sans text-right max-w-[55%]">{snowInfo.description}</span>
+          </li>
+        </ul>
+      </div>
+
+      <div class="glass-card p-6 rounded-3xl border border-[var(--border)] space-y-4">
+        <h3 class="text-base font-bold text-[var(--text)] flex items-center gap-2">
+          <span>📐</span> Практические выводы для кровли
+        </h3>
+        <ul class="text-xs sm:text-sm space-y-2.5 text-[var(--text-muted)]">
+          <li class="flex justify-between items-center pb-2 border-b border-[var(--border)]">
+            <span>Нагрузка на скат 35°:</span>
+            <span class="font-bold text-[var(--text)] font-mono">{typical.designKgM2} кг/м²</span>
+          </li>
+          <li class="flex justify-between items-center pb-2 border-b border-[var(--border)]">
+            <span>Стартовое сечение стропил:</span>
+            <span class="font-bold text-[var(--text)] font-mono">50×{data.snowRegion === 'I' ? '150' : data.snowRegion === 'II' || data.snowRegion === 'III' ? '175–200' : '200'} мм</span>
+          </li>
+          <li class="flex justify-between items-center pb-2 border-b border-[var(--border)]">
+            <span>Рядов снегозадержателей:</span>
+            <span class="font-bold text-sky-600 dark:text-sky-400 font-mono">{barrierRows}</span>
+          </li>
+          <li class="flex justify-between items-center pb-2 border-b border-[var(--border)]">
+            <span>Шаг рядов снегозадержателей:</span>
+            <span class="font-medium text-[var(--text)] font-mono">{barrierStepM} м</span>
+          </li>
+          <li class="flex justify-between items-center">
+            <span>Зима для монтажа (t пятидневки):</span>
+            <span class="font-bold text-[var(--text)] font-mono">{data.tExtColdestFiveDays} °C</span>
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Инженерное руководство по кровле для этого города -->
+    <div class="glass-card p-6 sm:p-8 rounded-3xl border border-[var(--border)] space-y-4">
+      <h3 class="text-lg font-bold text-[var(--text)]">
+        Инженерные рекомендации по кровле в г. {data.city}
+      </h3>
+      <div class="text-xs sm:text-sm text-[var(--text-muted)] leading-relaxed space-y-3">
+        <p>
+          В {data.snowRegion} снеговом районе на плоскую горизонтальную поверхность в г. {data.city} действует нормативная снеговая нагрузка <strong>{snowInfo.normativeSgKgM2} кг/м²</strong> — это вес мокрого слежавшегося снега, лежащего на земле. На скатной кровле часть снега сходит вниз, что учитывается коэффициентом mu: типовой скат 35° снижает расчётную нагрузку до <strong>{typical.designKgM2} кг/м²</strong>.
+        </p>
+        <p>
+          <strong>Ключевые инженерные требования:</strong>
+        </p>
+        <ul class="list-disc pl-5 space-y-1.5">
+          <li>
+            <strong>Снеговые мешки:</strong> у перепадов высот и парапетов нагрузка локально возрастает в 2–3 раза (схемы Б.3–Б.8 Приложения Б СП 20.13330) — в этих зонах стропила усиливаются двойной доской или дополнительными стойками независимо от основного расчёта.
+          </li>
+          <li>
+            <strong>Снегозадержатели:</strong> при расчётной нагрузке {snowInfo.designSgKgM2} кг/м² и уклоне более 15° монтаж {barrierRows > 0 ? `${barrierRows} рядов трубчатых снегозадержателей с шагом ${barrierStepM} м` : 'снегозадержателей'} над входами и дорожками обязателен: стихийный сход снежной шапки размером с конёк весит сотни килограммов.
+          </li>
+          <li>
+            <strong>Неравномерность по скатам:</strong> СП 20.13330 требует рассматривать вариант, при котором снег лежит только на одном скате двускатной кровли (mu = 1.3 на одном скате) — он проверяется при расчёте стропильных ферм с затяжками и на устойчивость каркаса в целом.
+          </li>
+          <li>
+            <strong>Подбор сечения:</strong> итоговая проверка стропильной ноги выполняется по СП 64.13330.2017 — изгиб σ = M/W не должен превышать 130 кгс/см² для древесины 2 сорта. Используйте интерактивный калькулятор выше с уже установленным районом {data.snowRegion} для г. {data.city}.
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Блок внутренней перелинковки по другим городам -->
+    <div class="glass-card p-6 rounded-3xl border border-[var(--border)] space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-[var(--text)]">
+          Снеговая нагрузка в других городах
+        </h3>
+        <a
+          href="/kalkulyatory/kalkulyator-snegovoy-nagruzki/"
+          class="text-xs font-semibold text-[var(--accent)] hover:underline"
+        >
+          Все 50+ городов РФ →
+        </a>
+      </div>
+      <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
+        {nearbyCities.map(([cSlug, cData]) => (
+          <a
+            href={`/kalkulyatory/kalkulyator-snegovoy-nagruzki/${cSlug}/`}
+            class="p-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] hover:border-[var(--accent)] hover:bg-[var(--surface-hover)] transition-all text-xs"
+          >
+            <div class="font-bold text-[var(--text)]">{cData.city}</div>
+            <div class="text-[11px] text-[var(--text-muted)] mt-0.5 font-mono">
+              {cData.snowRegion} район: {SNOW_REGIONS_SP20[cData.snowRegion].designSgKgM2} кг/м²
+            </div>
+          </a>
+        ))}
+      </div>
+    </div>
+  </div>
+</CalculatorLayout>
