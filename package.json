@@ -11,7 +11,7 @@
     "astro": "astro",
     "test": "vitest run",
     "test:watch": "vitest",
-    "check:types": "tsc --noEmit",
+    "check:types": "astro sync && tsc --noEmit",
     "check:seo": "tsx scripts/check-seo.ts"
   },
   "dependencies": {
