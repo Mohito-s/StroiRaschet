@@ -12,7 +12,7 @@ import { getUrlString, getUrlNumber, syncUrlParams } from '../../lib/calc/urlSyn
 export function ShtukaturkaCalculator() {
   const [plasterType, setPlasterType] = useState<PlasterType>(() => {
     const p = getUrlString('type', 'gypsum') as PlasterType;
-    return ['gypsum', 'cement', 'facade'].includes(p) ? p : 'gypsum';
+    return ['gypsum', 'cement', 'cement_lime'].includes(p) ? p : 'gypsum';
   });
   const [areaMode, setAreaMode] = useState<'area' | 'room'>(() => {
     const m = getUrlString('mode', 'area');

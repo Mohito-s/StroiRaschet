@@ -57,11 +57,11 @@ export function GipsokartonCalculator() {
       structureType,
       lengthM: l,
       heightOrWidthM: h,
-      openingsAreaM2: op,
+      openingsAreaM2: structureType === 'ceiling' ? 0 : op,
       layers,
       studSpacingMm: studSpacing,
       sheetSize,
-      withInsulation,
+      withInsulation: structureType === 'partition' ? withInsulation : false,
       marginPercent: margin
     });
   }, [structureType, length, heightOrWidth, openingsArea, layers, studSpacing, sheetSize, withInsulation, margin]);
@@ -307,9 +307,9 @@ export function GipsokartonCalculator() {
   };
 
   return (
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+    <div class="calc-grid grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
       {/* Левая колонка: Форма параметров */}
-      <div class="lg:col-span-7 space-y-6">
+      <div class="calculator-inputs no-print lg:col-span-7 space-y-6">
         {/* Блок 1: Тип конструкции */}
         <div class="p-5 rounded-2xl border border-[var(--border)] bg-[var(--surface)] space-y-4">
           <div class="flex items-center justify-between">
@@ -476,14 +476,14 @@ export function GipsokartonCalculator() {
       </div>
 
       {/* Правая колонка: Десктопные результаты */}
-      <div class="hidden lg:block lg:col-span-5 sticky top-24">
+      <div id="calculator-result" class="calculator-result-card hidden lg:block lg:col-span-5 sticky top-24">
         <div class="p-6 rounded-3xl border border-[var(--border)] bg-[var(--surface)] shadow-xl space-y-6">
           <div class="flex items-center justify-between border-b border-[var(--border)] pb-4">
             <div>
               <h3 class="text-base font-bold text-[var(--text)]">Спецификация материалов</h3>
               <p class="text-xs text-[var(--text-muted)] mt-0.5">по правилам СП 163.1325800.2014</p>
             </div>
-            <div class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" title="Расчет активен" />
+            <div class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse no-print" title="Расчет активен" />
           </div>
 
           {renderResultsContent()}
@@ -491,7 +491,7 @@ export function GipsokartonCalculator() {
       </div>
 
       {/* Мобильная нижняя плашка */}
-      <div class="lg:hidden fixed bottom-16 inset-x-0 z-30 p-3 bg-[var(--surface)]/90 backdrop-blur-md border-t border-[var(--border)] shadow-lg">
+      <div class="no-print lg:hidden fixed bottom-16 inset-x-0 z-30 p-3 bg-[var(--surface)]/90 backdrop-blur-md border-t border-[var(--border)] shadow-lg">
         <div class="max-w-md mx-auto flex items-center justify-between gap-3">
           <div>
             <div class="text-[10px] uppercase font-semibold text-[var(--text-muted)]">Итого ГКЛ:</div>

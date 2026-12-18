@@ -80,12 +80,12 @@ const buildDate = new Intl.DateTimeFormat('ru-RU', {
           </li>
           <li>
             <a href="/o-proekte/" class="text-[var(--footer-link)] hover:underline transition-colors py-1 inline-block">
-              Как мы считаем
+              О проекте и методике
             </a>
           </li>
           <li>
-            <a href="/o-proekte/" class="text-[var(--footer-link)] hover:underline transition-colors py-1 inline-block">
-              О проекте
+            <a href="/partner/" class="text-[var(--footer-link)] hover:underline transition-colors py-1 inline-block">
+              Партнёрам
             </a>
           </li>
           <li>
@@ -159,6 +159,8 @@ const buildDate = new Intl.DateTimeFormat('ru-RU', {
           localStorage.removeItem('houseColor');
           localStorage.removeItem('cookieAccepted');
           localStorage.removeItem('stroycalc_theme');
+          localStorage.removeItem('stroicalc_theme');
+          localStorage.removeItem('stroycalc_my_house_v1');
           // Clear all calculator drafts
           Object.keys(localStorage).forEach((key) => {
             if (key.startsWith('calc_')) {

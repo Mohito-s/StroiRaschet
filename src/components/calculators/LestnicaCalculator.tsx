@@ -38,7 +38,8 @@ export function LestnicaCalculator() {
     const openLen = hasOpeningCheck === 'yes' ? (parseFloat(openingLength.replace(',', '.')) || undefined) : undefined;
     const floorT = parseFloat(floorThickness.replace(',', '.')) || 250;
     const width = parseFloat(stairWidth.replace(',', '.')) || 900;
-    const ovh = parseFloat(overhang.replace(',', '.')) || 30;
+    const parsedOvh = parseFloat(overhang.replace(',', '.'));
+    const ovh = Number.isNaN(parsedOvh) ? 30 : Math.max(0, parsedOvh);
     const targetH = parseFloat(desiredStepH.replace(',', '.')) || 175;
 
     if (h <= 0) return null;

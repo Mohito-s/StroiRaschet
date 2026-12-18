@@ -5,7 +5,14 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { getThemeSceneConfig, getThemeHouseConfig, type ThemeScene3DConfig, type ThemeHouseConfig } from '../config/theme';
+import {
+  THEME_PRESETS,
+  DEFAULT_THEME,
+  getThemeSceneConfig,
+  getThemeHouseConfig,
+  type ThemeScene3DConfig,
+  type ThemeHouseConfig
+} from '../config/theme';
 
 export interface HouseItem {
   p: [number, number, number];
@@ -523,6 +530,7 @@ export class HouseOrb {
   // Lights for dynamic color transition & edge illumination
   private hemiLight!: THREE.HemisphereLight;
   private backLight!: THREE.DirectionalLight;
+  private envRenderTarget?: THREE.WebGLRenderTarget;
 
   // Inner frame instanced mesh
   private innerInstancedCubes!: THREE.InstancedMesh;
@@ -633,11 +641,12 @@ export class HouseOrb {
     this.cameraLookAtY = camCfg.lookAtY;
 
     // Read colors from CSS custom properties or theme configuration (no hardcoded colors)
+    const presetVars = (THEME_PRESETS[initialThemeId] || THEME_PRESETS[DEFAULT_THEME]).variables;
     const cssHouseColor = this.readCssVariable('--house-color') || this.houseConfig.wall;
-    const cssAccent2 = this.readCssVariable('--accent-2') || '#10b981';
+    const cssAccent2 = this.readCssVariable('--accent-2') || presetVars.accent2;
     const cssBgColor = this.themeConfig.bg;
-    const cssAccent = this.readCssVariable('--accent') || '#06b6d4';
-    const cssGlow = this.readCssVariable('--glow') || '#00f0ff';
+    const cssAccent = this.readCssVariable('--accent') || presetVars.accent;
+    const cssGlow = this.readCssVariable('--glow') || presetVars.glow;
 
     // Parse colors: separate RGB and alpha; THREE.Color strictly receives RGB
     this.currentColor = this.parseRgbOnly(cssHouseColor);
@@ -659,7 +668,7 @@ export class HouseOrb {
     this.currentWindowGlowColor = new THREE.Color(this.houseConfig.windowGlow);
     this.targetWindowGlowColor = this.currentWindowGlowColor.clone();
 
-    this.currentSmokeColor = new THREE.Color(this.houseConfig.smoke || '#94a3b8');
+    this.currentSmokeColor = new THREE.Color(this.houseConfig.smoke || THEME_PRESETS[DEFAULT_THEME].house.smoke);
     this.targetSmokeColor = this.currentSmokeColor.clone();
 
     this.currentAccent2Color = this.parseRgbOnly(cssAccent2);
@@ -671,7 +680,7 @@ export class HouseOrb {
     this.currentAccentColor = this.parseRgbOnly(cssAccent);
     this.targetAccentColor = this.currentAccentColor.clone();
 
-    this.currentGlowColor = this.parseRgbOnly(cssGlow);
+    this.currentGlowColor = this.parseGlowColor(cssGlow);
     this.targetGlowColor = this.currentGlowColor.clone();
 
     this.currentStarColor = new THREE.Color(this.themeConfig.starColor);
@@ -740,11 +749,7 @@ export class HouseOrb {
     this.container.appendChild(this.renderer.domElement);
 
     // WebGL context loss safety
-    this.renderer.domElement.addEventListener('webglcontextlost', (e) => {
-      e.preventDefault();
-      console.warn('[HouseOrb] WebGL context lost. Disposing 3D resources.');
-      this.destroy();
-    }, false);
+    this.renderer.domElement.addEventListener('webglcontextlost', this.handleContextLost, false);
 
     // 2. Scene & Camera (FOV from theme config)
     this.scene = new THREE.Scene();
@@ -755,7 +760,9 @@ export class HouseOrb {
     const pmrem = new THREE.PMREMGenerator(this.renderer);
     pmrem.compileEquirectangularShader();
     const roomEnv = new RoomEnvironment();
-    this.scene.environment = pmrem.fromScene(roomEnv).texture;
+    this.envRenderTarget = pmrem.fromScene(roomEnv);
+    this.scene.environment = this.envRenderTarget.texture;
+    roomEnv.dispose();
     pmrem.dispose();
 
     // Key AmbientLight and DirectionalLights
@@ -766,8 +773,8 @@ export class HouseOrb {
     dirLight.position.set(10, 20, 15);
     this.scene.add(dirLight);
 
-    // HemisphereLight: sky --glow, ground dark blue (#081226)
-    this.hemiLight = new THREE.HemisphereLight(this.currentGlowColor, 0x081226, 0.35);
+    // HemisphereLight: sky --glow, ground synced to theme --bg
+    this.hemiLight = new THREE.HemisphereLight(this.currentGlowColor, this.currentBgColor, 0.35);
     this.scene.add(this.hemiLight);
 
     // Rim / Back DirectionalLight: color --accent, from back-top for edge highlights
@@ -919,8 +926,9 @@ export class HouseOrb {
   }
 
   public static parseCssColor(cssStr: string): { color: THREE.Color; alpha: number } {
+    const defaultFallback = THEME_PRESETS[DEFAULT_THEME].variables.houseColor;
     if (!cssStr) {
-      return { color: new THREE.Color('#00f0ff'), alpha: 1.0 };
+      return { color: new THREE.Color(defaultFallback), alpha: 1.0 };
     }
     const trimmed = cssStr.trim();
 
@@ -974,13 +982,28 @@ export class HouseOrb {
     try {
       return { color: new THREE.Color(trimmed), alpha: 1.0 };
     } catch {
-      return { color: new THREE.Color('#00f0ff'), alpha: 1.0 };
+      return { color: new THREE.Color(defaultFallback), alpha: 1.0 };
     }
   }
 
   private parseRgbOnly(cssStr: string): THREE.Color {
     return HouseOrb.parseCssColor(cssStr).color;
   }
+
+  private parseGlowColor(cssStr: string): THREE.Color {
+    const { color, alpha } = HouseOrb.parseCssColor(cssStr);
+    // Avoid overexposing monochrome white glow with low alpha (e.g. dark theme rgba(255,255,255,0.18))
+    if (alpha < 0.25 && color.r > 0.9 && color.g > 0.9 && color.b > 0.9) {
+      color.multiplyScalar(0.55);
+    }
+    return color;
+  }
+
+  private handleContextLost = (e: Event): void => {
+    e.preventDefault();
+    console.warn('[HouseOrb] WebGL context lost. Disposing 3D resources.');
+    this.destroy();
+  };
 
   /**
    * Constructs procedural house instances from buildHouse():
@@ -2607,24 +2630,25 @@ export class HouseOrb {
     this.houseConfig = houseCfg;
 
     const isLight = themeId === 'light';
+    const presetVars = (THEME_PRESETS[themeId] || THEME_PRESETS[DEFAULT_THEME]).variables;
     const newHex = this.readCssVariable('--house-color') || houseCfg.wall;
-    const newAccent2 = this.readCssVariable('--accent-2') || (isLight ? '#059669' : '#10b981');
+    const newAccent2 = this.readCssVariable('--accent-2') || presetVars.accent2;
     const newBg = sceneCfg.bg;
-    const newAccent = this.readCssVariable('--accent') || (isLight ? '#0284c7' : '#06b6d4');
-    const newGlow = this.readCssVariable('--glow') || (isLight ? 'rgba(2, 132, 199, 0.20)' : '#00f0ff');
+    const newAccent = this.readCssVariable('--accent') || presetVars.accent;
+    const newGlow = this.readCssVariable('--glow') || presetVars.glow;
 
     this.targetColor.copy(this.parseRgbOnly(newHex));
     this.targetAccent2Color.copy(this.parseRgbOnly(newAccent2));
     this.targetBgColor.copy(this.parseRgbOnly(newBg));
     this.targetAccentColor.copy(this.parseRgbOnly(newAccent));
-    this.targetGlowColor.copy(this.parseRgbOnly(newGlow));
+    this.targetGlowColor.copy(this.parseGlowColor(newGlow));
 
     this.targetWallColor.set(houseCfg.wall);
     this.targetRoofColor.set(houseCfg.roof);
     this.targetMortarColor.set(houseCfg.mortar);
     this.targetTrimColor.set(houseCfg.trim);
     this.targetWindowGlowColor.set(houseCfg.windowGlow);
-    this.targetSmokeColor.set(houseCfg.smoke || '#94a3b8');
+    this.targetSmokeColor.set(houseCfg.smoke || THEME_PRESETS[DEFAULT_THEME].house.smoke);
 
     if (!this.isTune && this.cubeUniforms) {
       this.cubeUniforms.uWallGain.value = houseCfg.wallGain;
@@ -2668,9 +2692,12 @@ export class HouseOrb {
     window.addEventListener('theme-change', this.handleThemeChange);
   }
 
-  private updateColorTransition(): void {
+  private updateColorTransition(dt: number): void {
+    // Frame-rate independent smoothing (equivalent to 0.12 per frame at 60 fps)
+    const colorLerp = 1.0 - Math.exp(-7.7 * dt);
+
     if (!this.currentColor.equals(this.targetColor)) {
-      this.currentColor.lerp(this.targetColor, 0.12);
+      this.currentColor.lerp(this.targetColor, colorLerp);
       if (this.cubeUniforms?.uHouseColor) {
         this.cubeUniforms.uHouseColor.value.copy(this.currentColor);
       }
@@ -2680,56 +2707,56 @@ export class HouseOrb {
     }
 
     if (!this.currentWallColor.equals(this.targetWallColor)) {
-      this.currentWallColor.lerp(this.targetWallColor, 0.12);
+      this.currentWallColor.lerp(this.targetWallColor, colorLerp);
       if (this.cubeUniforms?.uWallColor) {
         this.cubeUniforms.uWallColor.value.copy(this.currentWallColor);
       }
     }
 
     if (!this.currentRoofColor.equals(this.targetRoofColor)) {
-      this.currentRoofColor.lerp(this.targetRoofColor, 0.12);
+      this.currentRoofColor.lerp(this.targetRoofColor, colorLerp);
       if (this.cubeUniforms?.uRoofColor) {
         this.cubeUniforms.uRoofColor.value.copy(this.currentRoofColor);
       }
     }
 
     if (!this.currentMortarColor.equals(this.targetMortarColor)) {
-      this.currentMortarColor.lerp(this.targetMortarColor, 0.12);
+      this.currentMortarColor.lerp(this.targetMortarColor, colorLerp);
       if (this.cubeUniforms?.uMortarColor) {
         this.cubeUniforms.uMortarColor.value.copy(this.currentMortarColor);
       }
     }
 
     if (!this.currentTrimColor.equals(this.targetTrimColor)) {
-      this.currentTrimColor.lerp(this.targetTrimColor, 0.12);
+      this.currentTrimColor.lerp(this.targetTrimColor, colorLerp);
       if (this.cubeUniforms?.uTrimColor) {
         this.cubeUniforms.uTrimColor.value.copy(this.currentTrimColor);
       }
     }
 
     if (!this.currentWindowGlowColor.equals(this.targetWindowGlowColor)) {
-      this.currentWindowGlowColor.lerp(this.targetWindowGlowColor, 0.12);
+      this.currentWindowGlowColor.lerp(this.targetWindowGlowColor, colorLerp);
       if (this.cubeUniforms?.uWindowGlowColor) {
         this.cubeUniforms.uWindowGlowColor.value.copy(this.currentWindowGlowColor);
       }
     }
 
     if (!this.currentSmokeColor.equals(this.targetSmokeColor)) {
-      this.currentSmokeColor.lerp(this.targetSmokeColor, 0.12);
+      this.currentSmokeColor.lerp(this.targetSmokeColor, colorLerp);
       if (this.smokeUniforms?.uColor) {
         this.smokeUniforms.uColor.value.copy(this.currentSmokeColor);
       }
     }
 
     if (!this.currentAccent2Color.equals(this.targetAccent2Color)) {
-      this.currentAccent2Color.lerp(this.targetAccent2Color, 0.12);
+      this.currentAccent2Color.lerp(this.targetAccent2Color, colorLerp);
       if (this.cubeUniforms?.uAccent2Color) {
         this.cubeUniforms.uAccent2Color.value.copy(this.currentAccent2Color);
       }
     }
 
     if (!this.currentAccentColor.equals(this.targetAccentColor)) {
-      this.currentAccentColor.lerp(this.targetAccentColor, 0.12);
+      this.currentAccentColor.lerp(this.targetAccentColor, colorLerp);
       if (this.ringMaterial) {
         this.ringMaterial.color.copy(this.currentAccentColor);
       }
@@ -2742,7 +2769,7 @@ export class HouseOrb {
     }
 
     if (!this.currentGlowColor.equals(this.targetGlowColor)) {
-      this.currentGlowColor.lerp(this.targetGlowColor, 0.12);
+      this.currentGlowColor.lerp(this.targetGlowColor, colorLerp);
       if (this.innerMaterial) {
         this.innerMaterial.color.copy(this.currentGlowColor);
       }
@@ -2761,20 +2788,39 @@ export class HouseOrb {
     }
 
     if (!this.currentBgColor.equals(this.targetBgColor)) {
-      this.currentBgColor.lerp(this.targetBgColor, 0.12);
+      this.currentBgColor.lerp(this.targetBgColor, colorLerp);
       this.renderer.setClearColor(this.currentBgColor, 0.0);
+      if (this.hemiLight) {
+        this.hemiLight.groundColor.copy(this.currentBgColor);
+      }
     }
 
     // 0.4s Smooth interpolation of background particles, fog, bokeh and bloom
-    this.currentStarColor.lerp(this.targetStarColor, 0.12);
-    this.currentDustColor.lerp(this.targetDustColor, 0.12);
-    this.currentSparkColor.lerp(this.targetSparkColor, 0.12);
-    this.currentFogColor.lerp(this.targetFogColor, 0.12);
-    this.currentBokehColor.lerp(this.targetBokehColor, 0.12);
+    if (!this.currentStarColor.equals(this.targetStarColor)) {
+      this.currentStarColor.lerp(this.targetStarColor, colorLerp);
+    }
+    if (!this.currentDustColor.equals(this.targetDustColor)) {
+      this.currentDustColor.lerp(this.targetDustColor, colorLerp);
+    }
+    if (!this.currentSparkColor.equals(this.targetSparkColor)) {
+      this.currentSparkColor.lerp(this.targetSparkColor, colorLerp);
+    }
+    if (!this.currentFogColor.equals(this.targetFogColor)) {
+      this.currentFogColor.lerp(this.targetFogColor, colorLerp);
+    }
+    if (!this.currentBokehColor.equals(this.targetBokehColor)) {
+      this.currentBokehColor.lerp(this.targetBokehColor, colorLerp);
+    }
 
-    this.currentParticleAlpha += (this.targetParticleAlpha - this.currentParticleAlpha) * 0.12;
-    this.currentBokehOpacity += (this.targetBokehOpacity - this.currentBokehOpacity) * 0.12;
-    this.bloomPass.strength += (this.targetBloomStrength - this.bloomPass.strength) * 0.12;
+    if (Math.abs(this.targetParticleAlpha - this.currentParticleAlpha) > 1e-4) {
+      this.currentParticleAlpha += (this.targetParticleAlpha - this.currentParticleAlpha) * colorLerp;
+    }
+    if (Math.abs(this.targetBokehOpacity - this.currentBokehOpacity) > 1e-4) {
+      this.currentBokehOpacity += (this.targetBokehOpacity - this.currentBokehOpacity) * colorLerp;
+    }
+    if (Math.abs(this.targetBloomStrength - this.bloomPass.strength) > 1e-4) {
+      this.bloomPass.strength += (this.targetBloomStrength - this.bloomPass.strength) * colorLerp;
+    }
 
     if (this.scene.fog && this.scene.fog instanceof THREE.FogExp2) {
       this.scene.fog.color.copy(this.currentFogColor);
@@ -3972,12 +4018,13 @@ export class HouseOrb {
       this.completeCurrentTransitionInstantly();
     }
 
-    // Smooth mouse lerp
-    this.mouse.x += (this.targetMouse.x - this.mouse.x) * 0.05;
-    this.mouse.y += (this.targetMouse.y - this.mouse.y) * 0.05;
+    // Frame-rate independent smooth mouse lerp (equivalent to 0.05 per frame at 60 fps)
+    const mouseLerp = 1.0 - Math.exp(-3.1 * dt);
+    this.mouse.x += (this.targetMouse.x - this.mouse.x) * mouseLerp;
+    this.mouse.y += (this.targetMouse.y - this.mouse.y) * mouseLerp;
 
     // Smooth 0.4s theme transition
-    this.updateColorTransition();
+    this.updateColorTransition(dt);
 
     // Update camera anchor projection every frame:
     // reads anchor getBoundingClientRect(), sets camera.setViewOffset and dist, camera looks at center, camera.up=(0,1,0), stage rotates around Y only (no roll/cren)
@@ -4028,6 +4075,9 @@ export class HouseOrb {
     this.isDestroyed = true;
     if (this.animationFrameId !== null) {
       cancelAnimationFrame(this.animationFrameId);
+    }
+    if (this.renderer.domElement) {
+      this.renderer.domElement.removeEventListener('webglcontextlost', this.handleContextLost, false);
     }
     window.removeEventListener('resize', this.handleResize);
     window.removeEventListener('mousemove', this.handleMouseMove);
@@ -4088,8 +4138,21 @@ export class HouseOrb {
     if (this.groundDiskMaterial) this.groundDiskMaterial.dispose();
     if (this.windowSpotMaterial) this.windowSpotMaterial.dispose();
     if (this.particlesMaterial) this.particlesMaterial.dispose();
+    if (this.contactShadowMesh?.material) {
+      (this.contactShadowMesh.material as THREE.Material).dispose();
+    }
+    if (this.smokeMesh?.material) {
+      (this.smokeMesh.material as THREE.Material).dispose();
+    }
+    if (this.reflectedMaterial) {
+      this.reflectedMaterial.dispose();
+    }
 
-    if (this.scene.environment) {
+    if (this.envRenderTarget) {
+      this.envRenderTarget.dispose();
+      this.envRenderTarget = undefined;
+      this.scene.environment = null;
+    } else if (this.scene.environment) {
       (this.scene.environment as THREE.Texture).dispose();
       this.scene.environment = null;
     }

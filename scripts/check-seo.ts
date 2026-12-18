@@ -371,7 +371,7 @@ function checkSeo(): void {
     console.error('❌ SEO проверка завершилась с ошибками.');
     process.exit(1);
   } else {
-    console.log('✅ Все 25 страниц прошли расширенный аудит SEO без ошибок!');
+    console.log(`✅ Все ${htmlFiles.length} страниц прошли расширенный аудит SEO без ошибок!`);
   }
 }
 

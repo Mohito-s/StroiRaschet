@@ -37,24 +37,26 @@ export function ShpaklevkaCalculator() {
   const [wallHeight, setWallHeight] = useState(() => getUrlString('h', '2.7'));
   const [openingsArea, setOpeningsArea] = useState(() => getUrlString('openings', '4.2'));
   const [thickness, setThickness] = useState(() => getUrlString('thick', '1.5'));
-  const [packageWeight, setPackageWeight] = useState(() => getUrlNumber('pkg', 25));
+  const [packageWeight, setPackageWeight] = useState(() => getUrlString('pkg', '25'));
   const [margin, setMargin] = useState(() => getUrlNumber('margin', 5));
   const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState(false);
 
-  // Когда меняется тип смеси на готовую пасту — авто-подставляем вес ведра 18 кг
-  useEffect(() => {
-    if (mixtureType === 'polymer_paste' && packageWeight === 25) {
-      setPackageWeight(18);
-    } else if (mixtureType !== 'polymer_paste' && packageWeight === 18) {
-      setPackageWeight(25);
-    }
-  }, [mixtureType]);
-
-  // Когда меняется уровень качества Q1-Q4 — подставляем рекомендованную толщину слоя
-  useEffect(() => {
-    const defaultThick = PUTTY_QUALITY_STANDARDS[qualityLevel].recommendedThicknessMm;
+  const handleQualityChange = (lvl: PuttyQualityLevel) => {
+    setQualityLevel(lvl);
+    const defaultThick = PUTTY_QUALITY_STANDARDS[lvl].recommendedThicknessMm;
     setThickness(defaultThick.toString());
-  }, [qualityLevel]);
+  };
+
+  const handleMixtureChange = (val: PuttyMixtureType) => {
+    setMixtureType(val);
+    if (val === 'polymer_paste' && (packageWeight === '25' || packageWeight === '20')) {
+      setPackageWeight('18');
+    } else if (val === 'polymer_dry' && (packageWeight === '25' || packageWeight === '18')) {
+      setPackageWeight('20');
+    } else if ((val === 'gypsum_dry' || val === 'cement_dry') && (packageWeight === '18' || packageWeight === '20')) {
+      setPackageWeight('25');
+    }
+  };
 
   // Синхронизация с URL через history.replaceState
   useEffect(() => {
@@ -68,7 +70,7 @@ export function ShpaklevkaCalculator() {
       h: wallHeight !== '2.7' ? wallHeight : undefined,
       openings: areaMode === 'room' && openingsArea !== '4.2' ? openingsArea : undefined,
       thick: thickness !== '1.5' ? thickness : undefined,
-      pkg: packageWeight !== 25 ? packageWeight : undefined,
+      pkg: packageWeight !== '25' ? packageWeight : undefined,
       margin: margin !== 5 ? margin : undefined
     });
   }, [qualityLevel, mixtureType, surfaceType, areaMode, directArea, perimeter, wallHeight, openingsArea, thickness, packageWeight, margin]);
@@ -86,6 +88,7 @@ export function ShpaklevkaCalculator() {
 
   const result = useMemo(() => {
     const t = parseFloat(thickness.replace(',', '.')) || 0;
+    const pkg = parseFloat(packageWeight.replace(',', '.')) || 0;
     if (computedArea <= 0 || t <= 0) return null;
 
     return calculateShpaklevka({
@@ -94,7 +97,7 @@ export function ShpaklevkaCalculator() {
       mixtureType,
       surfaceType,
       thicknessMm: t,
-      packageWeightKg: packageWeight,
+      packageWeightKg: pkg > 0 ? pkg : undefined,
       marginPercent: margin
     });
   }, [computedArea, thickness, qualityLevel, mixtureType, surfaceType, packageWeight, margin]);
@@ -210,7 +213,14 @@ export function ShpaklevkaCalculator() {
                 <div class="text-right">
                   <div class="font-bold text-sm text-[var(--accent)]">{result.jointTapeMeters} м.п.</div>
                   <div class="text-[10px] text-[var(--text-muted)]">
-                    {result.jointTapeRolls50m} {result.jointTapeRolls50m === 1 ? 'рулон' : 'рулона'} (по 50м)
+                    {result.jointTapeRolls50m} {(() => {
+                      const n = result.jointTapeRolls50m % 100;
+                      const n1 = n % 10;
+                      if (n >= 11 && n <= 14) return 'рулонов';
+                      if (n1 === 1) return 'рулон';
+                      if (n1 >= 2 && n1 <= 4) return 'рулона';
+                      return 'рулонов';
+                    })()} (по 50м)
                   </div>
                 </div>
               </div>
@@ -242,9 +252,9 @@ export function ShpaklevkaCalculator() {
   };
 
   return (
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+    <div class="calc-grid grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
       {/* Левая колонка: Форма параметров */}
-      <div class="lg:col-span-7 space-y-6">
+      <div class="calculator-inputs no-print lg:col-span-7 space-y-6">
         {/* Блок 1: Уровень качества отделки Q1 - Q4 */}
         <div class="p-5 rounded-2xl border border-[var(--border)] bg-[var(--surface)] space-y-4">
           <div class="flex items-center justify-between">
@@ -260,7 +270,7 @@ export function ShpaklevkaCalculator() {
                 <button
                   type="button"
                   key={lvl}
-                  onClick={() => setQualityLevel(lvl)}
+                  onClick={() => handleQualityChange(lvl)}
                   class={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
                     isSelected
                       ? 'border-[var(--accent)] bg-[var(--accent)]/10 text-[var(--accent)] shadow-sm'
@@ -293,7 +303,7 @@ export function ShpaklevkaCalculator() {
                   { value: 'cement_dry', label: 'Влагостойкая (цемент)' }
                 ]}
                 value={mixtureType}
-                onChange={(val) => setMixtureType(val as PuttyMixtureType)}
+                onChange={(val) => handleMixtureChange(val as PuttyMixtureType)}
               />
             </div>
 
@@ -444,8 +454,8 @@ export function ShpaklevkaCalculator() {
             <NumericInput
               id="shpaklevka-package"
               label={`Фасовка (${mixtureType === 'polymer_paste' ? 'ведра' : 'мешка'})`}
-              value={packageWeight.toString()}
-              onChange={(val) => setPackageWeight(parseFloat(val) || 25)}
+              value={packageWeight}
+              onChange={setPackageWeight}
               min={5}
               max={50}
               step={1}
@@ -475,14 +485,14 @@ export function ShpaklevkaCalculator() {
       </div>
 
       {/* Правая колонка: Десктопные результаты */}
-      <div class="hidden lg:block lg:col-span-5 sticky top-24">
+      <div id="calculator-result" class="calculator-result-card hidden lg:block lg:col-span-5 sticky top-24">
         <div class="p-6 rounded-3xl border border-[var(--border)] bg-[var(--surface)] shadow-xl space-y-6">
           <div class="flex items-center justify-between border-b border-[var(--border)] pb-4">
             <div>
               <h3 class="text-base font-bold text-[var(--text)]">Расчёт материалов</h3>
               <p class="text-xs text-[var(--text-muted)] mt-0.5">по нормам СП 71.13330.2017</p>
             </div>
-            <div class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" title="Расчет активен" />
+            <div class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse no-print" title="Расчет активен" />
           </div>
 
           {renderResultsContent()}
@@ -490,7 +500,7 @@ export function ShpaklevkaCalculator() {
       </div>
 
       {/* Мобильная нижняя плашка с вызовом шторки */}
-      <div class="lg:hidden fixed bottom-16 inset-x-0 z-30 p-3 bg-[var(--surface)]/90 backdrop-blur-md border-t border-[var(--border)] shadow-lg">
+      <div class="no-print lg:hidden fixed bottom-16 inset-x-0 z-30 p-3 bg-[var(--surface)]/90 backdrop-blur-md border-t border-[var(--border)] shadow-lg">
         <div class="max-w-md mx-auto flex items-center justify-between gap-3">
           <div>
             <div class="text-[10px] uppercase font-semibold text-[var(--text-muted)]">Итого смеси:</div>

@@ -66,11 +66,11 @@ export function calculateStyazhka(params: StyazhkaCalcParams): StyazhkaCalcResul
 
   if (params.screedType === 'self_leveling') {
     ratePerM2Per10mm = 16.0;
-    bagWeight = 25;
+    bagWeight = params.bagWeightKg || 25;
     waterLitersPerKg = 0.22;
   } else if (params.screedType === 'semi_dry') {
     ratePerM2Per10mm = 18.5;
-    bagWeight = 50;
+    bagWeight = params.bagWeightKg || 50;
     waterLitersPerKg = 0.12;
   }
 

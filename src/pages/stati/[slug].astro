@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Breadcrumbs from '../../components/common/Breadcrumbs.astro';
+import FeedbackBlock from '../../components/common/FeedbackBlock.astro';
 import { ARTICLES_LIST, type ArticleItem } from '../../data/articles';
 import { SITE_NAME, SITE_URL } from '../../config/site';
 
@@ -45,7 +46,7 @@ const articleSchema = {
     url: SITE_URL,
     logo: {
       '@type': 'ImageObject',
-      url: `${SITE_URL}/favicon.svg`
+      url: `${SITE_URL}/apple-touch-icon.png`
     }
   }
 };
@@ -67,6 +68,9 @@ const faqSchema = {
 <BaseLayout
   title={article.metaTitle}
   description={article.metaDescription}
+  ogType="article"
+  publishedTime={article.publishDate}
+  modifiedTime={article.publishDate}
   breadcrumbs={breadcrumbs}
 >
   <script type="application/ld+json" set:html={JSON.stringify(articleSchema)} />
@@ -132,7 +136,7 @@ const faqSchema = {
       <a
         href={`/kalkulyatory/${article.relatedCalculator.slug}/`}
         data-astro-reload
-        class="shrink-0 px-5 py-3 rounded-2xl bg-[var(--accent)] hover:bg-[var(--accent-glow)] text-[var(--btn-text)] text-xs sm:text-sm font-bold shadow-lg shadow-[var(--accent)]/20 transition-all flex items-center justify-center gap-2 text-center"
+        class="shrink-0 px-5 py-3 rounded-2xl bg-[var(--accent)] hover:opacity-90 text-[var(--btn-text)] text-xs sm:text-sm font-bold shadow-lg shadow-[var(--accent)]/20 transition-all flex items-center justify-center gap-2 text-center"
       >
         <span>{article.relatedCalculator.actionText}</span>
         <span>→</span>
@@ -260,5 +264,7 @@ const faqSchema = {
         </a>
       </div>
     </div>
+
+    <FeedbackBlock pageTitle={article.title} contextType="article" />
   </article>
 </BaseLayout>

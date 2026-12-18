@@ -147,7 +147,9 @@ export function calculateShpaklevka(params: ShpaklevkaCalcParams): ShpaklevkaCal
   let sandingRateAreaPerSheet = 20;
   if (quality === 'Q1') sandingRateAreaPerSheet = 40;
   if (quality === 'Q4') sandingRateAreaPerSheet = 12;
-  const sandingSheets = Math.max(1, Math.ceil(area / sandingRateAreaPerSheet) * (quality === 'Q4' ? 2 : 1));
+  const sandingSheets = area <= 0
+    ? 0
+    : Math.max(1, Math.ceil(area / sandingRateAreaPerSheet) * (quality === 'Q4' ? 2 : 1));
 
   // Нормативные рекомендации
   const notes: string[] = [];

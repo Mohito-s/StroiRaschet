@@ -68,7 +68,7 @@ const calculatorCategories = [
 ];
 ---
 
-<header class="sticky top-0 z-40 w-full border-b border-[var(--border)] bg-[var(--surface)]/95 backdrop-blur-xl transition-all">
+<header class="site-header no-print sticky top-0 z-40 w-full border-b border-[var(--border)] bg-[var(--surface)]/95 backdrop-blur-xl transition-all">
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-3">
     <!-- 1. Brand Logo -->
     <a
@@ -451,6 +451,12 @@ const calculatorCategories = [
       document.documentElement.getAttribute('data-theme') ||
       'neon';
     syncHeaderThemeUI(currentTheme);
+
+    window.addEventListener('theme-change', (e: Event) => {
+      const customEvt = e as CustomEvent<{ theme?: string }>;
+      const nextTheme = customEvt.detail?.theme || document.documentElement.getAttribute('data-theme') || 'neon';
+      syncHeaderThemeUI(nextTheme);
+    }, { signal });
 
     themeOptions.forEach((opt) => {
       opt.addEventListener('click', () => {

@@ -12,7 +12,7 @@ const allCalculators = Object.values(CALCULATORS_REGISTRY).map((calc) => ({
 }));
 
 const categoryNames: Record<string, string> = {
-  all: 'Все (16)',
+  all: `Все (${allCalculators.length})`,
   fundament: 'Фундамент',
   steny: 'Стены',
   krovlya: 'Кровля',
@@ -23,7 +23,7 @@ const categoryNames: Record<string, string> = {
 
 <BaseLayout
   title="Страница не найдена (404) — СтройРасчёт"
-  description="Запрошенная страница не существует или переехала. Быстрый поиск по всем 16 строительным калькуляторам портала СтройРасчёт по СП и ГОСТ."
+  description={`Запрошенная страница не существует или переехала. Быстрый поиск по всем ${allCalculators.length} строительным калькуляторам портала СтройРасчёт по СП и ГОСТ.`}
   robots="noindex, nofollow"
 >
   <div class="max-w-5xl mx-auto px-4 sm:px-6 py-12 sm:py-20 flex-grow flex flex-col items-center">
@@ -39,7 +39,7 @@ const categoryNames: Record<string, string> = {
       </h1>
 
       <p class="text-base sm:text-lg text-[var(--text-muted)] leading-relaxed">
-        Запрошенный адрес не найден или был перемещён при реконструкции. Воспользуйтесь поиском по 18 калькуляторам или выберите раздел ниже.
+        Запрошенный адрес не найден или был перемещён при реконструкции. Воспользуйтесь поиском по {allCalculators.length} калькуляторам или выберите раздел ниже.
       </p>
     </div>
 
@@ -180,6 +180,8 @@ const categoryNames: Record<string, string> = {
           { pattern: /plit|плитк/i, slug: 'kalkulyator-plitki', title: 'Калькулятор плитки' },
           { pattern: /styazh|стяжк/i, slug: 'kalkulyator-styazhki', title: 'Калькулятор цементной стяжки' },
           { pattern: /shtuk|штукатур/i, slug: 'kalkulyator-shtukaturki', title: 'Калькулятор штукатурки стен' },
+          { pattern: /shpak|шпакл|шпатл/i, slug: 'kalkulyator-shpaklevki', title: 'Калькулятор шпаклёвки стен (Q1–Q4)' },
+          { pattern: /gipso|гипсокартон|гкл|гвл/i, slug: 'kalkulyator-gipsokartona', title: 'Калькулятор гипсокартона и профилей' },
           { pattern: /lest|лестниц/i, slug: 'kalkulyator-lestnicy', title: 'Калькулятор лестницы' }
         ];
 

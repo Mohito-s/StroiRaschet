@@ -1,7 +1,7 @@
 // Service Worker for Stroicalc (СтройРасчёт)
 // Provides 100% offline functionality for construction calculators on job sites
 
-const CACHE_NAME = 'stroyraschet-v1';
+const CACHE_NAME = 'stroyraschet-v2';
 const PRECACHE_ASSETS = [
   '/',
   '/offline.html',
@@ -42,6 +42,11 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url);
 
+  // Ignore non-HTTP(S) schemes (chrome-extension://, etc.) and cross-origin requests (analytics, external fonts)
+  if (!url.protocol.startsWith('http') || url.origin !== self.location.origin) {
+    return;
+  }
+
   // 1. Astro hashed assets (/_astro/*), images and fonts: Cache-First
   if (
     url.pathname.startsWith('/_astro/') ||
@@ -51,31 +56,34 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       caches.match(request).then((cached) => {
         if (cached) return cached;
-        return fetch(request).then((response) => {
-          if (response && response.status === 200) {
-            const clone = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
-          }
-          return response;
-        });
+        return fetch(request)
+          .then((response) => {
+            if (response && response.status === 200) {
+              const clone = response.clone();
+              caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
+            }
+            return response;
+          })
+          .catch(() => new Response('', { status: 504 }));
       })
     );
     return;
   }
 
-  // 2. HTML navigation documents: Network-First with offline fallback
+  // 2. HTML navigation documents: Network-First, keyed by pathname so query params don't bloat cache
   if (request.mode === 'navigate' || request.destination === 'document') {
+    const cleanCacheKey = new Request(url.origin + url.pathname);
     event.respondWith(
       fetch(request)
         .then((response) => {
           if (response && response.status === 200) {
             const clone = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
+            caches.open(CACHE_NAME).then((cache) => cache.put(cleanCacheKey, clone));
           }
           return response;
         })
         .catch(async () => {
-          const cached = await caches.match(request);
+          const cached = await caches.match(cleanCacheKey);
           if (cached) return cached;
           return caches.match('/offline.html');
         })
@@ -83,8 +91,19 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 3. Default GET fallback: Cache with network fallback
+  // 3. Default same-origin GET fallback (manifest, robots, etc.): Stale-While-Revalidate
   event.respondWith(
-    caches.match(request).then((cached) => cached || fetch(request))
+    caches.match(request).then((cached) => {
+      const networkFetch = fetch(request)
+        .then((response) => {
+          if (response && response.status === 200) {
+            const clone = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
+          }
+          return response;
+        })
+        .catch(() => cached);
+      return cached || networkFetch;
+    })
   );
 });

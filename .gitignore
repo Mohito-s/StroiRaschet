@@ -21,6 +21,8 @@ test-results/
 playwright-report/
 
 # Local notes & scratch files
+.seeding-drafts/
+.wrangler/
 AGENTS.md
 skills-lock.json
 WORKLOG_*.md

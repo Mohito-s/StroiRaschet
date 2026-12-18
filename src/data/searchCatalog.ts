@@ -1,3 +1,6 @@
+import { ARTICLES_LIST } from './articles';
+import { CALCULATORS_REGISTRY } from './calculators';
+
 export interface SearchItem {
   id: string;
   title: string;
@@ -238,40 +241,26 @@ export const SEARCH_ITEMS: SearchItem[] = [
     icon: 'wind'
   },
 
-  // Статьи
-  {
-    id: 'stati-beton',
-    title: 'Как точно рассчитать объём бетона для ленточного фундамента по СП 63.13330',
+  // Статьи (автогенерация из единого источника правды src/data/articles.ts)
+  ...ARTICLES_LIST.map<SearchItem>((article) => ({
+    id: `article-${article.slug}`,
+    title: article.title,
     category: 'article',
     categoryLabel: 'Статьи',
-    url: '/stati/kak-rasschitat-beton-dlya-fundamenta/',
-    normCode: 'СП 63 / ГОСТ 7473',
-    description: 'Разбор формулы геометрии ленты с учётом углов, распора опалубки и уплотнения.',
-    keywords: ['статья', 'руководство', 'бетон', 'лента', 'опалубка', 'вибрирование', 'ошибки'],
+    categoryGroup: article.category,
+    url: `/stati/${article.slug}/`,
+    normCode: article.normCode,
+    description: article.metaDescription,
+    keywords: [
+      'статья',
+      'руководство',
+      article.categoryLabel.toLowerCase(),
+      article.normCode.toLowerCase(),
+      article.relatedCalculator.title.toLowerCase(),
+      ...article.slug.split('-')
+    ],
     icon: 'file-text'
-  },
-  {
-    id: 'stati-gazobeton',
-    title: 'Кладка стен из газобетона: расчёт блоков, клея и армирования по ГОСТ 31360',
-    category: 'article',
-    categoryLabel: 'Статьи',
-    url: '/stati/kladka-gazobetona-gost-31360/',
-    normCode: 'ГОСТ 31360 / СП 15',
-    description: 'Технология возведения стен из автоклавного газобетона: клей, швы и арматура.',
-    keywords: ['статья', 'руководство', 'газобетон', 'тонкошовный клей', 'd500', 'армирование швов'],
-    icon: 'file-text'
-  },
-  {
-    id: 'stati-lestnica',
-    title: 'Расчёт лестницы на второй этаж по формуле Блонделя и СП 55.13330',
-    category: 'article',
-    categoryLabel: 'Статьи',
-    url: '/stati/raschet-lestnicy-formula-blondelya/',
-    normCode: 'СП 55 / Блондель',
-    description: 'Инженерная методика проектирования безопасной и удобной межэтажной лестницы.',
-    keywords: ['статья', 'руководство', 'лестница', 'формула блонделя', 'эргономика шага', 'безопасность'],
-    icon: 'file-text'
-  },
+  })),
 
   // Основные разделы
   {
@@ -280,7 +269,7 @@ export const SEARCH_ITEMS: SearchItem[] = [
     category: 'page',
     categoryLabel: 'Разделы',
     url: '/kalkulyatory/',
-    description: 'Все 16 онлайн-калькуляторов с фильтрами по этапам строительства.',
+    description: `Все ${Object.keys(CALCULATORS_REGISTRY).length} онлайн-калькуляторов с фильтрами по этапам строительства.`,
     keywords: ['каталог', 'все калькуляторы', 'список', 'расчеты'],
     icon: 'layers'
   },

@@ -22,7 +22,7 @@ const TILE_PRESETS = [
 export function PlitkaCalculator() {
   const [surfaceType, setSurfaceType] = useState<SurfaceType>(() => {
     const s = getUrlString('surf', 'floor') as SurfaceType;
-    return ['floor', 'walls'].includes(s) ? s : 'floor';
+    return ['floor', 'walls', 'both'].includes(s) ? s : 'floor';
   });
   const [pattern, setPattern] = useState<LayoutPattern>(() => {
     const p = getUrlString('pat', 'straight') as LayoutPattern;
@@ -63,10 +63,12 @@ export function PlitkaCalculator() {
     syncUrlParams({
       surf: surfaceType !== 'floor' ? surfaceType : undefined,
       pat: pattern !== 'straight' ? pattern : undefined,
-      fl_l: surfaceType === 'floor' && floorLength !== '4.0' ? floorLength : undefined,
-      fl_w: surfaceType === 'floor' && floorWidth !== '3.0' ? floorWidth : undefined,
-      perim: surfaceType === 'walls' ? roomPerimeter : undefined,
-      h: surfaceType === 'walls' && wallHeight !== '2.7' ? wallHeight : undefined,
+      fl_l: (surfaceType === 'floor' || surfaceType === 'both') && floorLength !== '4.0' ? floorLength : undefined,
+      fl_w: (surfaceType === 'floor' || surfaceType === 'both') && floorWidth !== '3.0' ? floorWidth : undefined,
+      perim: surfaceType === 'walls' || surfaceType === 'both' ? roomPerimeter : undefined,
+      h: (surfaceType === 'walls' || surfaceType === 'both') && wallHeight !== '2.7' ? wallHeight : undefined,
+      d_w: (surfaceType === 'walls' || surfaceType === 'both') && doorWidth !== '0.8' ? doorWidth : undefined,
+      d_h: (surfaceType === 'walls' || surfaceType === 'both') && doorHeight !== '2.0' ? doorHeight : undefined,
       t_l: tileLength !== '600' ? tileLength : undefined,
       t_w: tileWidth !== '600' ? tileWidth : undefined,
       t_t: tileThickness !== '9' ? tileThickness : undefined,
@@ -76,7 +78,7 @@ export function PlitkaCalculator() {
       grout: groutType !== 'cement' ? groutType : undefined,
       margin: margin !== 7 ? margin : undefined
     });
-  }, [surfaceType, pattern, floorLength, floorWidth, roomPerimeter, wallHeight, tileLength, tileWidth, tileThickness, tilesPerBox, trowelNotch, jointWidth, groutType, margin]);
+  }, [surfaceType, pattern, floorLength, floorWidth, roomPerimeter, wallHeight, doorWidth, doorHeight, tileLength, tileWidth, tileThickness, tilesPerBox, trowelNotch, jointWidth, groutType, margin]);
 
   const selectTilePreset = (p: typeof TILE_PRESETS[0]) => {
     setTileLength(String(p.l));

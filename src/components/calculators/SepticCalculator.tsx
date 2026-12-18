@@ -9,7 +9,7 @@ export function SepticCalculator() {
   const [waterTableDepthM, setWaterTableDepthM] = useState<string>(() => getUrlString('ugv', '3.0'));
   const [soilType, setSoilType] = useState<SepticSoilType>(() => {
     const s = getUrlString('soil', 'sandy_loam') as SepticSoilType;
-    return ['sand_coarse', 'sand_fine', 'sandy_loam', 'loam', 'clay'].includes(s) ? s : 'sandy_loam';
+    return ['sand_coarse', 'sand_medium', 'sandy_loam', 'loam', 'clay'].includes(s) ? s : 'sandy_loam';
   });
   const [dailyLiters, setDailyLiters] = useState<string>(() => getUrlString('liters', '200'));
 
@@ -17,7 +17,7 @@ export function SepticCalculator() {
     try {
       const ppl = parseInt(getUrlString('ppl', '4'), 10) || 4;
       const ugv = parseFloat(getUrlString('ugv', '3.0').replace(',', '.')) || 3.0;
-      const s = (['sand_coarse', 'sand_fine', 'sandy_loam', 'loam', 'clay'].includes(getUrlString('soil', 'sandy_loam')) ? getUrlString('soil', 'sandy_loam') : 'sandy_loam') as SepticSoilType;
+      const s = (['sand_coarse', 'sand_medium', 'sandy_loam', 'loam', 'clay'].includes(getUrlString('soil', 'sandy_loam')) ? getUrlString('soil', 'sandy_loam') : 'sandy_loam') as SepticSoilType;
       const liters = parseFloat(getUrlString('liters', '200').replace(',', '.')) || 200;
       return calculateSepticVolume({
         residentsCount: ppl,

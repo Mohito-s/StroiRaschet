@@ -76,5 +76,6 @@ describe('calculateShpaklevka (СП 71.13330.2017 & Q1–Q4 standards)', () => {
     expect(res.totalWeightKg).toBe(0);
     expect(res.packagesCount).toBe(0);
     expect(res.primerLiters).toBe(0);
+    expect(res.sandingSheets).toBe(0);
   });
 });

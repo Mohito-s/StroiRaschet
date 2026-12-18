@@ -1,5 +1,5 @@
 ---
-import { SITE_NAME, SITE_URL, YANDEX_VERIFICATION, GOOGLE_VERIFICATION } from '../../config/site';
+import { SITE_NAME, SITE_URL, YANDEX_VERIFICATION, GOOGLE_VERIFICATION, YANDEX_METRIKA_ID } from '../../config/site';
 
 export interface Props {
   title: string;
@@ -15,7 +15,10 @@ export interface Props {
 const {
   title,
   description,
-  canonicalUrl = Astro.url.href.split('?')[0].replace(/\/?$/, '/'),
+  canonicalUrl = (() => {
+    const raw = Astro.url.href.split('?')[0];
+    return raw.endsWith('.html') ? raw : raw.replace(/\/?$/, '/');
+  })(),
   ogImage = `${SITE_URL}/og-default.png`,
   ogType = 'website',
   publishedTime,
@@ -33,6 +36,7 @@ const fullTitle = (title.includes(SITE_NAME) || title.length > 55) ? title : `${
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 <link rel="manifest" href="/manifest.webmanifest" />
+<link rel="alternate" type="application/rss+xml" title={`${SITE_NAME} — Инженерные статьи`} href={`${SITE_URL}/rss.xml`} />
 <meta name="generator" content={Astro.generator} />
 
 <!-- Canonical URL (всегда с trailing slash без query параметров) -->
@@ -59,11 +63,11 @@ const fullTitle = (title.includes(SITE_NAME) || title.length > 55) ? title : `${
 {modifiedTime && <meta property="article:modified_time" content={modifiedTime} />}
 
 <!-- Twitter -->
-<meta property="twitter:card" content="summary_large_image" />
-<meta property="twitter:url" content={canonicalUrl} />
-<meta property="twitter:title" content={fullTitle} />
-<meta property="twitter:description" content={description} />
-<meta property="twitter:image" content={ogImage} />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:url" content={canonicalUrl} />
+<meta name="twitter:title" content={fullTitle} />
+<meta name="twitter:description" content={description} />
+<meta name="twitter:image" content={ogImage} />
 
 <!-- Font Optimization: Inter with font-display: swap and preload -->
 <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -80,7 +84,47 @@ const fullTitle = (title.includes(SITE_NAME) || title.length > 55) ? title : `${
 )}
 
 <!-- Mobile Web App & Status Bar -->
-<meta name="theme-color" content="#05070f" id="meta-theme-color" />
+<meta name="theme-color" content="#050a14" id="meta-theme-color" />
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+
+<!-- Yandex.Metrika (активируется автоматически при заданном PUBLIC_YANDEX_METRIKA_ID; SPA-переходы Astro ClientRouter) -->
+{YANDEX_METRIKA_ID && (
+  <script is:inline define:vars={{ metrikaId: Number(YANDEX_METRIKA_ID) }}>
+    (function () {
+      if (!metrikaId || Number.isNaN(metrikaId)) return;
+      if (window.__ymInitialized) return;
+      window.__ymInitialized = true;
+
+      (function (m, e, t, r, i, k, a) {
+        m[i] = m[i] || function () { (m[i].a = m[i].a || []).push(arguments); };
+        m[i].l = 1 * new Date();
+        for (var j = 0; j < document.scripts.length; j++) {
+          if (document.scripts[j].src === r) return;
+        }
+        k = e.createElement(t);
+        a = e.getElementsByTagName(t)[0];
+        k.async = 1;
+        k.src = r;
+        a.parentNode.insertBefore(k, a);
+      })(window, document, 'script', 'https://mc.yandex.ru/metrika/tag.js', 'ym');
+
+      window.ym(metrikaId, 'init', {
+        clickmap: true,
+        trackLinks: true,
+        accurateTrackBounce: true,
+        webvisor: true
+      });
+
+      var lastHitUrl = window.location.href;
+      document.addEventListener('astro:page-load', function () {
+        var currentUrl = window.location.href;
+        if (currentUrl !== lastHitUrl && typeof window.ym === 'function') {
+          window.ym(metrikaId, 'hit', currentUrl, { referer: lastHitUrl });
+          lastHitUrl = currentUrl;
+        }
+      });
+    })();
+  </script>
+)}

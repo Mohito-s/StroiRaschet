@@ -3,6 +3,8 @@
 User-agent: *
 Allow: /
 Disallow: /404/
+Disallow: /offline.html
+Disallow: /api/
 
 # AI-краулеры и поисковые роботы (полный открытый доступ)
 User-agent: Googlebot

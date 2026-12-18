@@ -12,6 +12,8 @@ export interface SnowRafterCalculatorProps {
 
 const VALID_REGIONS: string[] = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
 
+const VALID_ROOFING_TYPES: RoofingType[] = ['metallocherepica', 'profnastil', 'gibkaya_cherepica', 'natural_tile'];
+
 export function SnowRafterCalculator({ initialRegion }: SnowRafterCalculatorProps = {}) {
   const defaultRegion: SnowRegion = initialRegion && VALID_REGIONS.includes(initialRegion) ? initialRegion : 'III';
   const [region, setRegion] = useState<SnowRegion>(() => {
@@ -25,14 +27,15 @@ export function SnowRafterCalculator({ initialRegion }: SnowRafterCalculatorProp
   const [rafterHeightMm, setRafterHeightMm] = useState<string>(() => getUrlString('h', '200'));
   const [roofingType, setRoofingType] = useState<RoofingType>(() => {
     const rt = getUrlString('mat', 'metallocherepica') as RoofingType;
-    return ['proflist', 'metallocherepica', 'shinglas', 'ondulin', 'slate', 'ceramic'].includes(rt) ? rt : 'metallocherepica';
+    return VALID_ROOFING_TYPES.includes(rt) ? rt : 'metallocherepica';
   });
   const [hasInsulation, setHasInsulation] = useState<boolean>(() => getUrlBoolean('insul', true));
 
   const [result, setResult] = useState<SnowRafterResult | null>(() => {
     try {
       const reg = (VALID_REGIONS.includes(getUrlString('reg', String(defaultRegion))) ? getUrlString('reg', String(defaultRegion)) : defaultRegion) as SnowRegion;
-      const rt = (['proflist', 'metallocherepica', 'shinglas', 'ondulin', 'slate', 'ceramic'].includes(getUrlString('mat', 'metallocherepica')) ? getUrlString('mat', 'metallocherepica') : 'metallocherepica') as RoofingType;
+      const rawRt = getUrlString('mat', 'metallocherepica') as RoofingType;
+      const rt: RoofingType = VALID_ROOFING_TYPES.includes(rawRt) ? rawRt : 'metallocherepica';
       return calculateSnowRafter({
         region: reg,
         roofSlopeDeg: parseFloat(getUrlString('slope', '25').replace(',', '.')) || 25,

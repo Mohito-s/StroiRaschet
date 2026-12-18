@@ -67,15 +67,24 @@ export function clearAllCalculations(): void {
 /**
  * Генерирует CSV-строку (UTF-8 BOM с разделителем ;) для экспорта сметы в Microsoft Excel / МойСклад / 1С
  */
+function escapeCsvCell(raw: string): string {
+  let safe = String(raw || '').replace(/"/g, '""');
+  // Prevent CSV / Excel formula injection (=, +, -, @, tab, CR)
+  if (/^[=+\-@\t\r]/.test(safe)) {
+    safe = `'${safe}`;
+  }
+  return `"${safe}"`;
+}
+
 export function generateCalculationsCsv(calculations: SavedCalculation[]): string {
   const header = ['№', 'Калькулятор', 'Наименование расчёта', 'Объёмы и показатели', 'Дата', 'Ссылка на расчёт'];
   const rows = calculations.map((c, idx) => [
     idx + 1,
-    `"${(c.calcName || '').replace(/"/g, '""')}"`,
-    `"${(c.title || '').replace(/"/g, '""')}"`,
-    `"${(c.summary || '').replace(/"/g, '""')}"`,
-    `"${c.date || ''}"`,
-    `"${c.url || ''}"`
+    escapeCsvCell(c.calcName || ''),
+    escapeCsvCell(c.title || ''),
+    escapeCsvCell(c.summary || ''),
+    escapeCsvCell(c.date || ''),
+    escapeCsvCell(c.url || '')
   ]);
 
   return '\uFEFF' + [header.join(';'), ...rows.map(r => r.join(';'))].join('\r\n');

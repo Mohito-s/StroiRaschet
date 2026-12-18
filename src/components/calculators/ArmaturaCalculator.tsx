@@ -93,8 +93,10 @@ export function ArmaturaCalculator() {
   // Recalculate
   useEffect(() => {
     try {
-      const marginVal = Number(margin) || 7;
-      const coverVal = Number(coverLayer) || 40;
+      const parsedMargin = Number(margin);
+      const marginVal = Number.isFinite(parsedMargin) ? Math.max(0, parsedMargin) : 7;
+      const parsedCover = Number(coverLayer);
+      const coverVal = Number.isFinite(parsedCover) && parsedCover > 0 ? parsedCover : 40;
       const labor: MasterLaborRates = {
         enabled: masterMode,
         tieRatePerTon: parseFloat(tieRate) || 30000,
@@ -106,8 +108,10 @@ export function ArmaturaCalculator() {
         const l = parseFloat(totalLength.replace(',', '.')) || 0;
         const w = parseFloat(tapeWidth.replace(',', '.')) || 0;
         const h = parseFloat(tapeHeight.replace(',', '.')) || 0;
-        const corners = parseInt(cornersCount, 10) || 4;
-        const crossings = parseInt(crossingsCount, 10) || 0;
+        const parsedCorners = parseInt(cornersCount, 10);
+        const corners = Number.isNaN(parsedCorners) ? 4 : Math.max(0, parsedCorners);
+        const parsedCrossings = parseInt(crossingsCount, 10);
+        const crossings = Number.isNaN(parsedCrossings) ? 0 : Math.max(0, parsedCrossings);
         const bars = parseInt(barsCount, 10) || 4;
         const spacing = parseFloat(clampSpacing.replace(',', '.')) || 0.35;
 

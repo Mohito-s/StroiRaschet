@@ -101,7 +101,7 @@ export function MarginSlider({
               title={preset.hint || `${preset.value}%`}
               class={`py-2 px-1 sm:px-2 rounded-xl text-xs font-semibold transition-all min-h-[44px] flex flex-col items-center justify-center cursor-pointer select-none active:scale-95 border ${
                 isActive
-                  ? 'bg-[var(--accent)] text-[var(--bg)] font-bold border-[var(--accent)] shadow-md shadow-[var(--accent-glow)]'
+                  ? 'bg-[var(--accent)] text-[var(--btn-text)] font-bold border-[var(--accent)] shadow-md shadow-[var(--glow)]'
                   : 'bg-[var(--surface-hover)] text-[var(--text-muted)] hover:text-[var(--text)] border-[var(--border)] hover:border-[var(--accent)]/40'
               }`}
               style={{ touchAction: 'manipulation' }}

@@ -1,7 +1,9 @@
 ---
 import { THEME_PRESETS } from '../../config/theme';
+import { ARTICLES_LIST } from '../../data/articles';
 
 const presets = Object.values(THEME_PRESETS);
+const articlesCount = ARTICLES_LIST.length;
 const currentPath = Astro.url.pathname;
 
 const isHome = currentPath === '/' || currentPath === '';
@@ -13,7 +15,7 @@ const isNorms = currentPath.startsWith('/normy');
 <!-- Fixed Mobile Bottom Bar (Thumb Zone Ergonomics) -->
 <nav
   id="mobile-bottom-bar"
-  class="fixed bottom-0 inset-x-0 z-40 md:hidden border-t border-[var(--border)] bg-[var(--surface)]/95 backdrop-blur-2xl shadow-[0_-8px_30px_rgba(0,0,0,0.12)] transition-transform duration-300 pb-[calc(env(safe-area-inset-bottom,0px)+6px)] pt-1.5 px-2 select-none"
+  class="no-print fixed bottom-0 inset-x-0 z-40 md:hidden border-t border-[var(--border)] bg-[var(--surface)]/95 backdrop-blur-2xl shadow-[0_-8px_30px_rgba(0,0,0,0.12)] transition-transform duration-300 pb-[calc(env(safe-area-inset-bottom,0px)+6px)] pt-1.5 px-2 select-none"
   aria-label="Мобильная навигация"
 >
   <div class="max-w-md mx-auto grid grid-cols-5 items-center justify-items-center">
@@ -163,7 +165,7 @@ const isNorms = currentPath.startsWith('/normy');
     >
       <div class="flex items-center justify-between">
         <span class="text-xl">📖</span>
-        <span class="text-[10px] px-1.5 py-0.5 rounded-full bg-[var(--surface)] text-[var(--accent)] font-semibold border border-[var(--border)]">3 руководства</span>
+        <span class="text-[10px] px-1.5 py-0.5 rounded-full bg-[var(--surface)] text-[var(--accent)] font-semibold border border-[var(--border)]">{articlesCount} статей</span>
       </div>
       <span class="text-sm font-bold">Статьи</span>
       <span class="text-[11px] text-[var(--text-muted)]">СП и формулы расчёта</span>
@@ -337,6 +339,12 @@ const isNorms = currentPath.startsWith('/normy');
       document.documentElement.getAttribute('data-theme') ||
       'neon';
     syncSheetThemeUI(currentTheme);
+
+    window.addEventListener('theme-change', (e: Event) => {
+      const customEvt = e as CustomEvent<{ theme?: string }>;
+      const nextTheme = customEvt.detail?.theme || document.documentElement.getAttribute('data-theme') || 'neon';
+      syncSheetThemeUI(nextTheme);
+    }, { signal });
 
     themeBtns.forEach((btn) => {
       btn.addEventListener('click', () => {

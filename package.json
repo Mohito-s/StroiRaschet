@@ -12,7 +12,11 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "check:types": "astro sync && tsc --noEmit",
-    "check:seo": "tsx scripts/check-seo.ts"
+    "check:seo": "tsx scripts/check-seo.ts",
+    "seo:indexnow": "tsx scripts/ping-indexnow.ts",
+    "seed:pack": "tsx scripts/generate-seeding.ts",
+    "tg:autopost": "tsx scripts/autopost-telegram.ts",
+    "deploy:cf": "npm run build && npx wrangler pages deploy dist --project-name=stroyraschet --branch=main"
   },
   "dependencies": {
     "@astrojs/check": "^0.9.4",

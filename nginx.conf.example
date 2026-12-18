@@ -1,17 +1,19 @@
 # ==============================================================================
-# Эталонный Nginx конфиг для раздачи статического сайта StroiCalc (Astro SSG)
+# Эталонный Nginx конфиг для раздачи статического сайта СтройРасчёт (Astro SSG)
 # Размещение на VPS: /etc/nginx/sites-available/stroyraschet.ru.conf
+# Активация: ln -s /etc/nginx/sites-available/stroyraschet.ru.conf /etc/nginx/sites-enabled/
+# Проверка перед reload: sudo nginx -t && sudo systemctl reload nginx
 # ==============================================================================
 
-# 1. Редирект HTTP -> HTTPS
+# 1. Редирект HTTP -> HTTPS + Let's Encrypt ACME challenge
 server {
     listen 80;
     listen [::]:80;
     server_name stroyraschet.ru www.stroyraschet.ru;
 
-    # Let's Encrypt ACME challenge
-    location /.well-known/acme-challenge/ {
+    location ^~ /.well-known/acme-challenge/ {
         root /var/www/certbot;
+        default_type "text/plain";
     }
 
     location / {
@@ -21,22 +23,26 @@ server {
 
 # 2. Редирект HTTPS www -> без www
 server {
-    listen 443 ssl http2;
-    listen [::]:443 ssl http2;
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    http2 on;
     server_name www.stroyraschet.ru;
 
     ssl_certificate /etc/letsencrypt/live/stroyraschet.ru/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/stroyraschet.ru/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
 
     return 301 https://stroyraschet.ru$request_uri;
 }
 
 # 3. Основной продуктовый сервер HTTPS
 server {
-    listen 443 ssl http2;
-    listen [::]:443 ssl http2;
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    http2 on;
     server_name stroyraschet.ru;
 
+    charset utf-8;
     root /var/www/stroyraschet.ru/dist;
     index index.html;
 
@@ -55,14 +61,27 @@ server {
     gzip_vary on;
     gzip_proxied any;
     gzip_comp_level 6;
-    gzip_types text/plain text/css text/xml application/json application/javascript application/rss+xml application/atom+xml image/svg+xml font/woff2;
+    gzip_min_length 256;
+    gzip_types
+        text/plain
+        text/css
+        text/xml
+        application/json
+        application/javascript
+        application/rss+xml
+        application/atom+xml
+        application/manifest+json
+        image/svg+xml
+        font/woff2;
 
-    # Сжатие Brotli (если модуль ngx_brotli скомпилирован в nginx)
+    # Сжатие Brotli (раскомментировать, если установлен libnginx-mod-http-brotli-static)
     # brotli on;
     # brotli_comp_level 6;
-    # brotli_types text/plain text/css text/xml application/json application/javascript application/rss+xml application/atom+xml image/svg+xml font/woff2;
+    # brotli_types text/plain text/css text/xml application/json application/javascript application/manifest+json image/svg+xml font/woff2;
 
-    # Заголовки безопасности (HSTS, CSP, Защита от кликджекинга и сниффинга)
+    # Базовые заголовки безопасности (действуют для всех location без собственного add_header)
+    # Важно: в Nginx любой add_header внутри location сбрасывает server-уровень,
+    # поэтому в location-блоках ниже критические security-заголовки дублируются явно.
     add_header Strict-Transport-Security "max-age=31536000; includeSubDomains; preload" always;
     add_header X-Content-Type-Options "nosniff" always;
     add_header X-Frame-Options "SAMEORIGIN" always;
@@ -77,24 +96,28 @@ server {
         expires -1;
         add_header Cache-Control "no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0" always;
         add_header Service-Worker-Allowed "/" always;
+        add_header Strict-Transport-Security "max-age=31536000; includeSubDomains; preload" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header Cross-Origin-Resource-Policy "same-origin" always;
         access_log off;
     }
 
     # Манифест PWA
     location ~* \.webmanifest$ {
         expires 7d;
-        add_header Content-Type "application/manifest+json; charset=utf-8";
-        add_header Cache-Control "public, max-age=604800";
+        types { application/manifest+json webmanifest; }
+        default_type application/manifest+json;
+        add_header Cache-Control "public, max-age=604800" always;
+        add_header Strict-Transport-Security "max-age=31536000; includeSubDomains; preload" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header Cross-Origin-Resource-Policy "same-origin" always;
         access_log off;
     }
 
-    # Отключение автоматической блокировки ИИ-краулеров (Раздел 15)
-    # Позволяет индексацию GPTBot, PerplexityBot, ClaudeBot, Yandex, Google
-
-    # Хэшированная статика Astro (_astro/): кэш 1 год immutable + повтор заголовков
+    # Хэшированная статика Astro (/_astro/): кэш 1 год immutable
     location /_astro/ {
         expires 1y;
-        add_header Cache-Control "public, max-age=31536000, immutable";
+        add_header Cache-Control "public, max-age=31536000, immutable" always;
         add_header Strict-Transport-Security "max-age=31536000; includeSubDomains; preload" always;
         add_header X-Content-Type-Options "nosniff" always;
         add_header Cross-Origin-Resource-Policy "same-origin" always;
@@ -104,14 +127,20 @@ server {
     # Статические ассеты (картинки, шрифты, favicon)
     location ~* \.(ico|svg|png|jpg|jpeg|webp|avif|woff|woff2|ttf)$ {
         expires 30d;
-        add_header Cache-Control "public, max-age=2592000";
+        add_header Cache-Control "public, max-age=2592000" always;
+        add_header Strict-Transport-Security "max-age=31536000; includeSubDomains; preload" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header Cross-Origin-Resource-Policy "same-origin" always;
         access_log off;
     }
 
-    # robots.txt, sitemap.xml, llms.txt
+    # robots.txt, sitemap*.xml, llms*.txt
     location ~* \.(txt|xml)$ {
         expires 1d;
-        add_header Cache-Control "public, max-age=86400";
+        add_header Cache-Control "public, max-age=86400" always;
+        add_header Strict-Transport-Security "max-age=31536000; includeSubDomains; preload" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header Cross-Origin-Resource-Policy "same-origin" always;
     }
 
     # HTML страницы (Astro SSG): trailing slash нормализация и fallback на 404

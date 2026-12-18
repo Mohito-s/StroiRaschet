@@ -12,8 +12,8 @@ export default defineConfig({
     port: 4321
   },
   // В dev-режиме 'ignore' позволяет отдавать нашу кастомную страницу 404.astro на любые неверные URL без слеша (например, /lollllas),
-  // а при сборке в production используется 'always' для строгого соответствия Nginx-стандарту чистых URL со слешем
-  trailingSlash: process.env.NODE_ENV === 'production' ? 'always' : 'ignore',
+  // а при сборке (build / preview) всегда используется 'always' для строгого соответствия Nginx-стандарту чистых URL со слешем
+  trailingSlash: process.argv.includes('dev') ? 'ignore' : 'always',
   devToolbar: {
     enabled: false
   },

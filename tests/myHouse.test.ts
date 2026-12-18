@@ -43,4 +43,25 @@ describe('generateCalculationsCsv', () => {
     expect(csv).toContain('""Премиум""');
     expect(csv).toContain('""Стандарт""');
   });
+
+  it('neutralizes CSV formula injection prefixes (=, +, -, @)', () => {
+    const mockList: SavedCalculation[] = [
+      {
+        id: '3',
+        calcSlug: 'kalkulyator-betona',
+        calcName: '=CMD()',
+        title: '+1+1',
+        summary: '@SUM(A1:A2)',
+        date: '-2026',
+        timestamp: 1762732800000,
+        url: '/kalkulyatory/kalkulyator-betona/'
+      }
+    ];
+
+    const csv = generateCalculationsCsv(mockList);
+    expect(csv).toContain('"\'=CMD()"');
+    expect(csv).toContain('"\'+1+1"');
+    expect(csv).toContain('"\'@SUM(A1:A2)"');
+    expect(csv).toContain('"\'-2026"');
+  });
 });

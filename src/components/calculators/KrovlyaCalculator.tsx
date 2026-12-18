@@ -13,7 +13,7 @@ import { getUrlString, getUrlNumber, syncUrlParams } from '../../lib/calc/urlSyn
 export function KrovlyaCalculator() {
   const [roofType, setRoofType] = useState<RoofType>(() => {
     const r = getUrlString('type', 'gable') as RoofType;
-    return ['shed', 'gable', 'hip', 'mansard'].includes(r) ? r : 'gable';
+    return ['shed', 'gable', 'hip'].includes(r) ? r : 'gable';
   });
   const [materialId, setMaterialId] = useState(() => {
     const m = getUrlString('mat', 'metallocherepica');

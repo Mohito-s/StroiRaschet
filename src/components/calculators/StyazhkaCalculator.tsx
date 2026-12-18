@@ -12,7 +12,7 @@ import { getUrlString, getUrlNumber, getUrlBoolean, syncUrlParams } from '../../
 export function StyazhkaCalculator() {
   const [screedType, setScreedType] = useState<ScreedType>(() => {
     const s = getUrlString('type', 'sand_concrete_m300') as ScreedType;
-    return ['sand_concrete_m300', 'dry_screed', 'self_leveling'].includes(s) ? s : 'sand_concrete_m300';
+    return ['sand_concrete_m300', 'semi_dry', 'self_leveling'].includes(s) ? s : 'sand_concrete_m300';
   });
   const [area, setArea] = useState(() => getUrlString('area', '25.0'));
   const [perimeter, setPerimeter] = useState(() => getUrlString('perim', '20.0'));

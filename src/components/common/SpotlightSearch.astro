@@ -1,5 +1,10 @@
 ---
 import { SEARCH_ITEMS } from '../../data/searchCatalog';
+
+const totalCount = SEARCH_ITEMS.length;
+const calcCount = SEARCH_ITEMS.filter((i) => i.category === 'calculator').length;
+const articleCount = SEARCH_ITEMS.filter((i) => i.category === 'article').length;
+const pageCount = SEARCH_ITEMS.filter((i) => i.category === 'page').length;
 ---
 
 <div
@@ -58,28 +63,28 @@ import { SEARCH_ITEMS } from '../../data/searchCatalog';
           data-spotlight-filter="all"
           class="spotlight-chip active-chip px-2.5 py-1.5 rounded-xl font-semibold bg-[var(--accent)] text-[var(--btn-text)] text-center transition-all cursor-pointer truncate"
         >
-          Все (25)
+          Все ({totalCount})
         </button>
         <button
           type="button"
           data-spotlight-filter="calculator"
           class="spotlight-chip px-2.5 py-1.5 rounded-xl font-medium text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-hover)] text-center transition-all cursor-pointer truncate"
         >
-          Калькуляторы (18)
+          Калькуляторы ({calcCount})
         </button>
         <button
           type="button"
           data-spotlight-filter="article"
           class="spotlight-chip px-2.5 py-1.5 rounded-xl font-medium text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-hover)] text-center transition-all cursor-pointer truncate"
         >
-          Статьи (3)
+          Статьи ({articleCount})
         </button>
         <button
           type="button"
           data-spotlight-filter="page"
           class="spotlight-chip px-2.5 py-1.5 rounded-xl font-medium text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-hover)] text-center transition-all cursor-pointer truncate"
         >
-          Разделы (4)
+          Разделы ({pageCount})
         </button>
       </div>
     </div>
@@ -106,7 +111,7 @@ import { SEARCH_ITEMS } from '../../data/searchCatalog';
         <span><kbd class="font-mono text-[10px] px-1 py-0.5 rounded border border-[var(--border)]">ESC</kbd> закрыть</span>
       </div>
       <div class="text-xs font-medium text-[var(--accent)]">
-        СтройРасчёт • 18 калькуляторов по СП/ГОСТ
+        СтройРасчёт • {calcCount} калькуляторов по СП/ГОСТ
       </div>
     </div>
   </div>

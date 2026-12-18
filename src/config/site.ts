@@ -3,17 +3,17 @@ export const SITE_TAGLINE = 'Строительные калькуляторы �
 export const SITE_URL = 'https://stroyraschet.ru';
 export const SITE_DESCRIPTION = 'Профессиональные и точные строительные калькуляторы для фундамента, стен, кровли, пиломатериалов и инженерных систем. Расчёты строго по СП и ГОСТ.';
 
-// 3D House settings
-export const HOUSE_COLOR_DEFAULT = '#f59e0b'; // Теплый янтарный акцент по умолчанию
-export const SHOW_COLOR_PICKER = true;
-
-// Contacts & Legal
+// Contacts & Community
 export const CONTACT_EMAIL = 'contact@stroyraschet.ru';
 export const TELEGRAM_URL = 'https://t.me/stroyraschet';
 export const OPERATOR_NAME = 'Администрация сервиса СтройРасчёт';
 export const ATTRIBUTION_TEXT = 'Цитирование допускается со ссылкой на источник.';
 
-// SEO & Analytics verification tokens
-export const YANDEX_VERIFICATION = 'yandex_verification_token_placeholder';
-export const GOOGLE_VERIFICATION = 'google_verification_token_placeholder';
-export const YANDEX_METRIKA_ID = ''; // Опциональный ID счетчика Яндекс.Метрики
+// Lightweight Feedback API (Cloudflare Pages Function: functions/api/feedback.ts)
+export const FEEDBACK_ENDPOINT = '/api/feedback';
+
+// SEO & Analytics verification tokens (можно задавать через env в Cloudflare Pages)
+const env = (import.meta as { env?: Record<string, string | undefined> }).env ?? {};
+export const YANDEX_VERIFICATION = env.PUBLIC_YANDEX_VERIFICATION || '';
+export const GOOGLE_VERIFICATION = env.PUBLIC_GOOGLE_VERIFICATION || '';
+export const YANDEX_METRIKA_ID = env.PUBLIC_YANDEX_METRIKA_ID || '';

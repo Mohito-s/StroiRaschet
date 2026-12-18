@@ -66,12 +66,12 @@ export function calculateSnowRafter(input: SnowRafterInput): SnowRafterResult {
   const bendingMomentKgM = (linearLoadKgM * Math.pow(input.rafterLengthM, 2)) / 8;
 
   // Момент сопротивления прямоугольного сечения W = b * h^2 / 6 (перевод мм в см)
-  const bCm = input.rafterWidthMm / 10;
-  const hCm = input.rafterHeightMm / 10;
+  const bCm = Math.max(0.1, input.rafterWidthMm / 10);
+  const hCm = Math.max(0.1, input.rafterHeightMm / 10);
   const sectionModulusCm3 = (bCm * Math.pow(hCm, 2)) / 6;
 
   // Расчетное напряжение: sigma = M * 100 / W (кгс/см²)
-  const actualStressKgCm2 = (bendingMomentKgM * 100) / sectionModulusCm3;
+  const actualStressKgCm2 = sectionModulusCm3 > 0 ? (bendingMomentKgM * 100) / sectionModulusCm3 : 0;
 
   // Расчетное сопротивление сосны/ели 2 сорта изгибу по СП 64.13330.2017: 130 кгс/см²
   const maxAllowableStressKgCm2 = 130;

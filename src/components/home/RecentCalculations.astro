@@ -91,36 +91,63 @@
     countBadge.textContent = String(list.length);
     cardsContainer.innerHTML = '';
 
+    const escapeHtml = (str: string) =>
+      String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+
+    const sanitizeHref = (rawUrl: string) => {
+      try {
+        const parsed = new URL(rawUrl, window.location.origin);
+        if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+          return parsed.href;
+        }
+      } catch {
+        // Fallback to safe root if malformed
+      }
+      return '/';
+    };
+
     list.slice(0, 9).forEach((calc) => {
       const card = document.createElement('div');
-      card.className = 'scroll-reveal glass-card glass-card-hover p-4 sm:p-5 rounded-2xl flex flex-col justify-between border border-[var(--border)] group relative min-w-0 overflow-hidden';
+      card.className = 'glass-card glass-card-hover p-4 sm:p-5 rounded-2xl flex flex-col justify-between border border-[var(--border)] group relative min-w-0 overflow-hidden';
+
+      const safeCalcName = escapeHtml(calc.calcName || 'Расчёт');
+      const safeDate = escapeHtml(calc.date || '');
+      const safeTitle = escapeHtml(calc.title || '');
+      const safeSummary = escapeHtml(calc.summary || '');
+      const safeUrl = escapeHtml(sanitizeHref(calc.url || '/'));
+      const safeId = escapeHtml(calc.id || '');
 
       card.innerHTML = `
         <div class="min-w-0">
           <div class="flex items-center justify-between gap-2 mb-2 min-w-0">
-            <span class="text-[10px] font-mono px-2 py-0.5 rounded-md bg-[var(--bg)] text-[var(--accent)] border border-[var(--border)] truncate max-w-[60%] flex-shrink min-w-0" title="${calc.calcName || 'Расчёт'}">
-              ${calc.calcName || 'Расчёт'}
+            <span class="text-[10px] font-mono px-2 py-0.5 rounded-md bg-[var(--bg)] text-[var(--accent)] border border-[var(--border)] truncate max-w-[60%] flex-shrink min-w-0" title="${safeCalcName}">
+              ${safeCalcName}
             </span>
             <span class="text-[10px] text-[var(--text-muted)] flex-shrink-0">
-              ${calc.date}
+              ${safeDate}
             </span>
           </div>
 
-          <h3 class="text-base font-bold text-[var(--text)] group-hover:text-[var(--accent)] transition-colors mb-2 truncate" title="${calc.title}">
-            ${calc.title}
+          <h3 class="text-base font-bold text-[var(--text)] group-hover:text-[var(--accent)] transition-colors mb-2 truncate" title="${safeTitle}">
+            ${safeTitle}
           </h3>
 
           <p class="text-xs text-[var(--text-muted)] leading-relaxed mb-4 break-words">
-            ${calc.summary}
+            ${safeSummary}
           </p>
         </div>
 
         <div class="pt-3 border-t border-[var(--border)] flex items-center justify-between text-xs min-w-0">
-          <a href="${calc.url}" class="font-semibold text-[var(--accent)] hover:underline inline-flex items-center gap-1 min-w-0 truncate">
+          <a href="${safeUrl}" class="font-semibold text-[var(--accent)] hover:underline inline-flex items-center gap-1 min-w-0 truncate">
             <span>Перейти к смете</span>
             <span>→</span>
           </a>
-          <button type="button" data-delete-id="${calc.id}" class="text-[var(--text-muted)] hover:text-rose-400 p-1.5 transition-colors flex-shrink-0" title="Удалить запись">
+          <button type="button" data-delete-id="${safeId}" class="text-[var(--text-muted)] hover:text-rose-400 p-1.5 transition-colors flex-shrink-0" title="Удалить запись">
             ✕
           </button>
         </div>

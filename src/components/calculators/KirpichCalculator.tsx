@@ -9,7 +9,7 @@ import { getUrlString, getUrlNumber, syncUrlParams } from '../../lib/calc/urlSyn
 export function KirpichCalculator() {
   const [brickType, setBrickType] = useState<BrickType>(() => {
     const b = getUrlString('b_type', 'single') as BrickType;
-    return ['single', 'one_and_half', 'double'].includes(b) ? b : 'single';
+    return ['single', 'oneAndHalf', 'double'].includes(b) ? b : 'single';
   });
   const [wallLength, setWallLength] = useState<string>(() => getUrlString('len', '10'));
   const [wallHeight, setWallHeight] = useState<string>(() => getUrlString('h', '3.0'));
@@ -29,7 +29,7 @@ export function KirpichCalculator() {
 
   const [result, setResult] = useState<BrickResult | null>(() => {
     try {
-      const initB = (['single', 'one_and_half', 'double'].includes(getUrlString('b_type', 'single')) ? getUrlString('b_type', 'single') : 'single') as BrickType;
+      const initB = (['single', 'oneAndHalf', 'double'].includes(getUrlString('b_type', 'single')) ? getUrlString('b_type', 'single') : 'single') as BrickType;
       const initT = ([0.5, 1.0, 1.5, 2.0, 2.5].includes(getUrlNumber('thick', 1.0)) ? getUrlNumber('thick', 1.0) : 1.0) as WallThickness;
       const l = parseFloat(getUrlString('len', '10').replace(',', '.')) || 10;
       const h = parseFloat(getUrlString('h', '3.0').replace(',', '.')) || 3.0;

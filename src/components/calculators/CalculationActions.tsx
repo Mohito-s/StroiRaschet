@@ -1,4 +1,4 @@
-import { useState } from 'preact/hooks';
+import { useState, useEffect } from 'preact/hooks';
 import { saveCalculation } from '../../lib/storage/myHouse';
 import { flushUrlParams, getShareableUrl } from '../../lib/calc/urlSync';
 
@@ -23,6 +23,13 @@ export function CalculationActions({
   const [saveTitle, setSaveTitle] = useState(defaultTitle);
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [copiedShare, setCopiedShare] = useState(false);
+
+  // Sync defaultTitle when user updates calculation parameters and save dialog is closed
+  useEffect(() => {
+    if (!isSaving) {
+      setSaveTitle(defaultTitle);
+    }
+  }, [defaultTitle, isSaving]);
 
   const handleSave = () => {
     if (!saveTitle.trim()) return;

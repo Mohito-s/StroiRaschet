@@ -26,8 +26,10 @@ export function VentilationCalculator() {
       const area = parseFloat(getUrlString('area', '60').replace(',', '.')) || 60;
       const height = parseFloat(getUrlString('h', '2.8').replace(',', '.')) || 2.8;
       const kitch = getUrlString('kitch', 'gas') === 'electric' ? 'electric' : 'gas';
-      const baths = parseInt(getUrlString('bath', '1'), 10) || 1;
-      const toilets = parseInt(getUrlString('wc', '1'), 10) || 1;
+      const parsedBaths = parseInt(getUrlString('bath', '1'), 10);
+      const baths = Number.isNaN(parsedBaths) ? 1 : Math.max(0, parsedBaths);
+      const parsedToilets = parseInt(getUrlString('wc', '1'), 10);
+      const toilets = Number.isNaN(parsedToilets) ? 1 : Math.max(0, parsedToilets);
       const vtype = getUrlString('vtype', 'natural') === 'mechanical' ? 'mechanical' : 'natural';
       return calculateVentilation({
         residentsCount: residents,

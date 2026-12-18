@@ -135,7 +135,7 @@ export function calculateArmatura(
 
     const workingDiameter = input.workingDiameter ?? 12;
     const clampDiameter = input.clampDiameter ?? 8;
-    const clampSpacing = input.clampSpacing ?? 0.35; // Шаг хомутов по СП (не более 0.75h и не более 500 мм)
+    const clampSpacing = Math.max(0.05, input.clampSpacing ?? 0.35); // Шаг хомутов по СП (не более 0.75h и не более 500 мм)
 
     const wUnitWeight = ARMATURA_WEIGHT_PER_METER[workingDiameter] || 0.888;
     const cUnitWeight = ARMATURA_WEIGHT_PER_METER[clampDiameter] || 0.395;
@@ -252,7 +252,7 @@ export function calculateArmatura(
     }
 
     const { slabLength, slabWidth, slabThickness } = input;
-    const gridStep = input.gridStep ?? 0.2; // 200х200 мм стандарт
+    const gridStep = Math.max(0.05, input.gridStep ?? 0.2); // 200х200 мм стандарт
     const workingDiameter = input.workingDiameter ?? 12;
     const frogDiameter = input.frogDiameter ?? 8;
 
