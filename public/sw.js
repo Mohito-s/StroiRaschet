@@ -1,7 +1,7 @@
 // Service Worker for Stroicalc (СтройРасчёт)
 // Provides 100% offline functionality for construction calculators on job sites
 
-const CACHE_NAME = 'stroyraschet-v2';
+const CACHE_NAME = 'stroyraschet-v3';
 const PRECACHE_ASSETS = [
   '/',
   '/offline.html',
@@ -42,8 +42,13 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url);
 
-  // Ignore non-HTTP(S) schemes (chrome-extension://, etc.) and cross-origin requests (analytics, external fonts)
-  if (!url.protocol.startsWith('http') || url.origin !== self.location.origin) {
+  // Ignore non-HTTP(S) schemes (chrome-extension://, etc.), cross-origin requests, API and admin routes
+  if (
+    !url.protocol.startsWith('http') ||
+    url.origin !== self.location.origin ||
+    url.pathname.startsWith('/api/') ||
+    url.pathname.startsWith('/admin')
+  ) {
     return;
   }
 
@@ -70,11 +75,18 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 2. HTML navigation documents: Network-First, keyed by pathname so query params don't bloat cache
-  if (request.mode === 'navigate' || request.destination === 'document') {
+  // 2. HTML navigation & Astro ClientRouter transitions: ALWAYS Network-First
+  const acceptHeader = request.headers.get('accept') || '';
+  const isHtmlRequest =
+    request.mode === 'navigate' ||
+    request.destination === 'document' ||
+    acceptHeader.includes('text/html') ||
+    url.pathname.endsWith('/');
+
+  if (isHtmlRequest) {
     const cleanCacheKey = new Request(url.origin + url.pathname);
     event.respondWith(
-      fetch(request)
+      fetch(request, { cache: 'no-cache' })
         .then((response) => {
           if (response && response.status === 200) {
             const clone = response.clone();
