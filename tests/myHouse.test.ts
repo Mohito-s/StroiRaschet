@@ -1,5 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { generateCalculationsCsv, type SavedCalculation } from '../src/lib/storage/myHouse';
+import {
+  exportCalculationsJson,
+  generateCalculationsCsv,
+  generateCalculationsText,
+  importCalculationsJson,
+  type SavedCalculation
+} from '../src/lib/storage/myHouse';
 
 describe('generateCalculationsCsv', () => {
   it('generates valid UTF-8 BOM CSV with semicolon delimiter', () => {
@@ -63,5 +69,33 @@ describe('generateCalculationsCsv', () => {
     expect(csv).toContain('"\'+1+1"');
     expect(csv).toContain('"\'@SUM(A1:A2)"');
     expect(csv).toContain('"\'-2026"');
+  });
+
+  it('formats plain-text summary and round-trips JSON backup safely', () => {
+    const mockList: SavedCalculation[] = [
+      {
+        id: '10',
+        calcSlug: 'kalkulyator-betona',
+        calcName: 'Бетон для фундамента',
+        title: 'Лента 10х10',
+        summary: '22.4 м³ · М300',
+        date: '20 дек. 2026',
+        timestamp: 1766188800000,
+        url: '/kalkulyatory/kalkulyator-betona/?type=tape'
+      }
+    ];
+
+    const txt = generateCalculationsText(mockList);
+    expect(txt).toContain('Сводная смета «Мой дом»');
+    expect(txt).toContain('1. Лента 10х10 [Бетон для фундамента]');
+    expect(txt).toContain('22.4 м³ · М300');
+
+    const json = exportCalculationsJson(mockList);
+    const res = importCalculationsJson(json);
+    expect(res.imported).toBe(1);
+    expect(res.total).toBe(1);
+
+    // Rejects invalid payloads
+    expect(() => importCalculationsJson('{"foo":"bar"}')).toThrow();
   });
 });

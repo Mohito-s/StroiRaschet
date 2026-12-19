@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'preact/hooks';
 import { saveCalculation } from '../../lib/storage/myHouse';
 import { flushUrlParams, getShareableUrl } from '../../lib/calc/urlSync';
+import { exportSingleCalculatorPdf, extractCalculatorRowsFromDom } from '../../lib/export/pdfBuilder';
 
 export interface CalculationActionsProps {
   calcSlug: string;
@@ -23,6 +24,7 @@ export function CalculationActions({
   const [saveTitle, setSaveTitle] = useState(defaultTitle);
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [copiedShare, setCopiedShare] = useState(false);
+  const [pdfState, setPdfState] = useState<'idle' | 'busy' | 'done'>('idle');
 
   // Sync defaultTitle when user updates calculation parameters and save dialog is closed
   useEffect(() => {
@@ -81,6 +83,29 @@ export function CalculationActions({
     }
   };
 
+  const handleDownloadPdf = async () => {
+    if (pdfState === 'busy') return;
+    setPdfState('busy');
+    try {
+      flushUrlParams();
+      const shareUrl =
+        formattedShareUrl || getShareableUrl() || (typeof window !== 'undefined' ? window.location.href : '');
+      const rows = extractCalculatorRowsFromDom();
+      await exportSingleCalculatorPdf({
+        title: saveTitle.trim() || defaultTitle,
+        subtitle: calcName,
+        summary: summaryText,
+        rows,
+        shareUrl
+      });
+      setPdfState('done');
+      setTimeout(() => setPdfState('idle'), 2500);
+    } catch {
+      setPdfState('idle');
+      window.print();
+    }
+  };
+
   const handlePrint = () => {
     window.print();
   };
@@ -115,19 +140,38 @@ export function CalculationActions({
           <span class="truncate">{copiedShare ? '✓ Скопировано' : 'Поделиться'}</span>
         </button>
 
-        {/* Print / Download PDF */}
+        {/* Programmatic PDF Download (works on Desktop, Mobile & Telegram/MAX Mini App) */}
+        <button
+          type="button"
+          onClick={handleDownloadPdf}
+          disabled={pdfState === 'busy'}
+          class="btn-secondary text-xs py-2 px-3 min-h-[44px] flex items-center justify-center gap-2 cursor-pointer font-semibold flex-1 min-w-[125px] sm:flex-initial"
+          title="Сформировать и скачать реальный файл .pdf (формат A4)"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+            <path d="M12 18v-6"/>
+            <path d="m9 15 3 3 3-3"/>
+          </svg>
+          <span class="truncate">
+            {pdfState === 'busy' ? 'Создаю PDF...' : pdfState === 'done' ? '✓ PDF готов' : 'Скачать PDF'}
+          </span>
+        </button>
+
+        {/* Clean A4 Print */}
         <button
           type="button"
           onClick={handlePrint}
-          class="btn-secondary text-xs py-2 px-3 min-h-[44px] flex items-center justify-center gap-2 cursor-pointer font-medium flex-1 min-w-[130px] sm:flex-initial"
-          title="Распечатать или сохранить как PDF"
+          class="btn-secondary text-xs py-2 px-3 min-h-[44px] flex items-center justify-center gap-2 cursor-pointer font-medium flex-1 min-w-[110px] sm:flex-initial"
+          title="Распечатать чистый лист формата A4"
         >
           <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <polyline points="6 9 6 2 18 2 18 9"/>
             <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
             <rect width="12" height="8" x="6" y="14"/>
           </svg>
-          <span class="truncate">PDF / Печать</span>
+          <span class="truncate">Печать</span>
         </button>
       </div>
 

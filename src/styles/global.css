@@ -670,6 +670,29 @@ html.has-scroll-reveal .scroll-reveal.is-revealed {
     display: block !important;
   }
 
+  /* Dedicated isolated A4 print mode for "Мой дом" summary estimate on homepage */
+  body.printing-my-house main#main-content > *:not(#my-house-section) {
+    display: none !important;
+  }
+
+  body.printing-my-house #my-house-section {
+    display: block !important;
+    max-width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    overflow: visible !important;
+  }
+
+  body.printing-my-house #my-house-container {
+    display: none !important;
+  }
+
+  body.printing-my-house #my-house-print-sheet {
+    display: block !important;
+    width: 100% !important;
+    color: #0f172a !important;
+  }
+
   /* Expand calculator result to full width */
   .calc-grid,
   .calc-grid > div,

@@ -1,10 +1,11 @@
 ---
 // Recent Calculations ("Мой дом") block on homepage under hero
+import { SITE_NAME, SITE_URL } from '../../config/site';
 ---
 
 <section id="my-house-section" class="hidden relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 transition-all min-w-0 overflow-hidden">
-  <div id="my-house-container" class="hidden min-w-0">
-    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 min-w-0">
+  <div id="my-house-container" class="hidden min-w-0 no-print">
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6 min-w-0">
       <div class="flex items-start sm:items-center gap-3 min-w-0">
         <div class="w-10 h-10 rounded-2xl bg-[var(--surface)] border border-[var(--border)] flex items-center justify-center text-[var(--accent)] shadow-sm flex-shrink-0 mt-0.5 sm:mt-0">
           <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -18,37 +19,78 @@
             <span id="my-house-count" class="text-xs px-2.5 py-0.5 rounded-full bg-[var(--accent)] text-[var(--btn-text)] font-bold">0</span>
           </h2>
           <p class="text-xs text-[var(--text-muted)] mt-0.5 leading-relaxed">
-            Ваши сохранённые расчёты в браузере. Вы можете вернуться к ним, скорректировать параметры или выгрузить смету.
+            Ваши сохранённые расчёты в браузере (до 25 позиций). Выгрузите сводную смету в PDF, Excel, распечатайте на A4 или перенесите на другое устройство.
           </p>
         </div>
       </div>
 
-      <!-- Action Buttons Cluster: Excel CSV, Print, Clear -->
+      <!-- Action Buttons Cluster: PDF, Print A4, Excel CSV, Copy Text, JSON Backup/Import, Clear -->
       <div class="flex items-center gap-2 flex-wrap flex-shrink-0">
         <button
-          id="export-csv-btn"
+          id="export-pdf-btn"
           type="button"
-          class="text-xs font-semibold text-[var(--text)] hover:text-[var(--accent)] transition-colors cursor-pointer px-3 py-2 rounded-xl border border-[var(--border)] hover:border-[var(--accent)] bg-[var(--surface)] flex-shrink-0 inline-flex items-center gap-1.5 shadow-sm active:scale-95"
-          title="Скачать все сохраненные позиции в формате Microsoft Excel / CSV"
+          class="min-h-[40px] text-xs font-bold text-[var(--btn-text)] bg-[var(--accent)] hover:opacity-90 transition-all cursor-pointer px-3.5 py-2 rounded-xl flex-shrink-0 inline-flex items-center gap-1.5 shadow-sm active:scale-95"
+          title="Сформировать и скачать сводную смету в реальном формате PDF (A4)"
         >
-          <span>📥</span>
-          <span>Экспорт в Excel</span>
+          <span>📄</span>
+          <span id="export-pdf-label">Скачать PDF</span>
         </button>
 
         <button
           id="print-smeta-btn"
           type="button"
-          class="text-xs font-semibold text-[var(--text)] hover:text-[var(--accent)] transition-colors cursor-pointer px-3 py-2 rounded-xl border border-[var(--border)] hover:border-[var(--accent)] bg-[var(--surface)] flex-shrink-0 inline-flex items-center gap-1.5 shadow-sm active:scale-95"
-          title="Распечатать или сохранить в PDF чистый сметный лист"
+          class="min-h-[40px] text-xs font-semibold text-[var(--text)] hover:text-[var(--accent)] transition-colors cursor-pointer px-3 py-2 rounded-xl border border-[var(--border)] hover:border-[var(--accent)] bg-[var(--surface)] flex-shrink-0 inline-flex items-center gap-1.5 shadow-sm active:scale-95"
+          title="Распечатать чистый табличный лист A4 (без лишних блоков главной страницы)"
         >
           <span>🖨️</span>
-          <span>Печать сметы</span>
+          <span>Печать A4</span>
         </button>
+
+        <button
+          id="export-csv-btn"
+          type="button"
+          class="min-h-[40px] text-xs font-semibold text-[var(--text)] hover:text-[var(--accent)] transition-colors cursor-pointer px-3 py-2 rounded-xl border border-[var(--border)] hover:border-[var(--accent)] bg-[var(--surface)] flex-shrink-0 inline-flex items-center gap-1.5 shadow-sm active:scale-95"
+          title="Скачать все сохранённые позиции в формате Microsoft Excel / CSV"
+        >
+          <span>📥</span>
+          <span>Excel</span>
+        </button>
+
+        <button
+          id="copy-smeta-text-btn"
+          type="button"
+          class="min-h-[40px] text-xs font-semibold text-[var(--text)] hover:text-[var(--accent)] transition-colors cursor-pointer px-3 py-2 rounded-xl border border-[var(--border)] hover:border-[var(--accent)] bg-[var(--surface)] flex-shrink-0 inline-flex items-center gap-1.5 shadow-sm active:scale-95"
+          title="Скопировать сводную смету текстом для отправки в Telegram или WhatsApp"
+        >
+          <span>📋</span>
+          <span id="copy-smeta-label">Текстом</span>
+        </button>
+
+        <button
+          id="backup-json-btn"
+          type="button"
+          class="min-h-[40px] text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--text)] transition-colors cursor-pointer px-3 py-2 rounded-xl border border-[var(--border)] hover:border-[var(--accent)] bg-[var(--surface)] flex-shrink-0 inline-flex items-center gap-1.5 active:scale-95"
+          title="Сохранить резервную копию сметы (JSON) для переноса на другой телефон или ПК"
+        >
+          <span>💾</span>
+          <span class="hidden sm:inline">Бэкап</span>
+        </button>
+
+        <button
+          id="import-json-btn"
+          type="button"
+          class="min-h-[40px] text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--text)] transition-colors cursor-pointer px-3 py-2 rounded-xl border border-[var(--border)] hover:border-[var(--accent)] bg-[var(--surface)] flex-shrink-0 inline-flex items-center gap-1.5 active:scale-95"
+          title="Загрузить сохранённый JSON-бэкап сметы «Мой дом»"
+        >
+          <span>📂</span>
+          <span class="hidden sm:inline">Импорт</span>
+        </button>
+        <input id="import-json-input" type="file" accept=".json,application/json" class="hidden" aria-label="Загрузить файл резервной копии JSON" />
 
         <button
           id="clear-my-house-btn"
           type="button"
-          class="text-xs text-[var(--text-muted)] hover:text-rose-400 transition-colors cursor-pointer px-3 py-2 rounded-xl border border-[var(--border)] hover:border-rose-400/30 bg-[var(--surface)] flex-shrink-0 inline-flex items-center gap-1.5 active:scale-95"
+          class="min-h-[40px] text-xs text-[var(--text-muted)] hover:text-[var(--accent-2)] transition-colors cursor-pointer px-3 py-2 rounded-xl border border-[var(--border)] hover:border-[var(--accent-2)] bg-[var(--surface)] flex-shrink-0 inline-flex items-center gap-1.5 active:scale-95"
           title="Очистить историю расчётов"
         >
           <span>✕</span>
@@ -57,15 +99,56 @@
       </div>
     </div>
 
-    <!-- Cards Grid -->
+    <div id="my-house-status-msg" class="hidden mb-4 px-4 py-2.5 rounded-xl bg-[var(--surface)] border border-[var(--accent)] text-xs font-semibold text-[var(--accent)]"></div>
+
+    <!-- Cards Grid (shows all saved estimates up to 25) -->
     <div id="my-house-cards" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 min-w-0">
       <!-- Injected dynamically via client script -->
+    </div>
+  </div>
+
+  <!-- Dedicated Clean A4 Print Sheet for "Мой дом" (visible strictly in @media print with body.printing-my-house) -->
+  <div id="my-house-print-sheet" class="hidden my-house-print-sheet" data-site-name={SITE_NAME} data-site-url={SITE_URL}>
+    <div style="border-bottom: 2px solid #0f172a; padding-bottom: 10px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: flex-end;">
+      <div>
+        <div style="font-size: 16pt; font-weight: 800; letter-spacing: 0.03em;">{SITE_NAME.toUpperCase()}</div>
+        <div style="font-size: 10pt; color: #334155;">Сводная строительная смета объекта «Мой дом» (СП / ГОСТ)</div>
+      </div>
+      <div style="text-align: right; font-size: 9pt; color: #475569;">
+        <div id="my-house-print-date"></div>
+        <div>{SITE_URL.replace(/^https?:\/\//, '')}</div>
+      </div>
+    </div>
+
+    <table style="width: 100%; border-collapse: collapse; font-size: 9.5pt;">
+      <thead>
+        <tr>
+          <th style="border: 1px solid #94a3b8; padding: 6px 8px; text-align: left; width: 36px;">№</th>
+          <th style="border: 1px solid #94a3b8; padding: 6px 8px; text-align: left; width: 28%;">Этап / Наименование</th>
+          <th style="border: 1px solid #94a3b8; padding: 6px 8px; text-align: left;">Объёмы и показатели материалов</th>
+          <th style="border: 1px solid #94a3b8; padding: 6px 8px; text-align: left; width: 110px;">Дата</th>
+        </tr>
+      </thead>
+      <tbody id="my-house-print-tbody"></tbody>
+    </table>
+
+    <div style="margin-top: 16px; padding-top: 8px; border-top: 1px solid #cbd5e1; font-size: 8.5pt; color: #475569;">
+      Справочный инженерный расчёт по СП и ГОСТ ({SITE_URL}). Для несущих конструкций и ответственных узлов используйте рабочую проектную документацию.
     </div>
   </div>
 </section>
 
 <script>
-  import { getSavedCalculations, deleteCalculation, clearAllCalculations, downloadCalculationsCsv } from '../../lib/storage/myHouse';
+  import {
+    getSavedCalculations,
+    deleteCalculation,
+    clearAllCalculations,
+    downloadCalculationsCsv,
+    downloadCalculationsJson,
+    generateCalculationsText,
+    importCalculationsJson
+  } from '../../lib/storage/myHouse';
+  import { exportMyHousePdf } from '../../lib/export/pdfBuilder';
 
   function renderRecentCalculations() {
     const section = document.getElementById('my-house-section');
@@ -73,16 +156,34 @@
     const cardsContainer = document.getElementById('my-house-cards');
     const countBadge = document.getElementById('my-house-count');
     const clearBtn = document.getElementById('clear-my-house-btn');
+    const exportPdfBtn = document.getElementById('export-pdf-btn') as HTMLButtonElement | null;
+    const exportPdfLabel = document.getElementById('export-pdf-label');
     const exportCsvBtn = document.getElementById('export-csv-btn');
+    const copyTextBtn = document.getElementById('copy-smeta-text-btn');
+    const copyTextLabel = document.getElementById('copy-smeta-label');
+    const backupJsonBtn = document.getElementById('backup-json-btn');
+    const importJsonBtn = document.getElementById('import-json-btn');
+    const importJsonInput = document.getElementById('import-json-input') as HTMLInputElement | null;
     const printSmetaBtn = document.getElementById('print-smeta-btn');
+    const statusBanner = document.getElementById('my-house-status-msg');
+    const printTbody = document.getElementById('my-house-print-tbody');
+    const printDate = document.getElementById('my-house-print-date');
 
     if (!container || !cardsContainer || !countBadge) return;
+
+    const showStatus = (msg: string) => {
+      if (!statusBanner) return;
+      statusBanner.textContent = msg;
+      statusBanner.classList.remove('hidden');
+      setTimeout(() => statusBanner.classList.add('hidden'), 3500);
+    };
 
     const list = getSavedCalculations();
 
     if (list.length === 0) {
       if (section) section.classList.add('hidden');
       container.classList.add('hidden');
+      if (printTbody) printTbody.innerHTML = '';
       return;
     }
 
@@ -90,6 +191,10 @@
     container.classList.remove('hidden');
     countBadge.textContent = String(list.length);
     cardsContainer.innerHTML = '';
+    if (printTbody) printTbody.innerHTML = '';
+    if (printDate) {
+      printDate.textContent = `Дата формирования: ${new Date().toLocaleDateString('ru-RU')}`;
+    }
 
     const escapeHtml = (str: string) =>
       String(str ?? '')
@@ -111,7 +216,7 @@
       return '/';
     };
 
-    list.slice(0, 9).forEach((calc) => {
+    list.forEach((calc, idx) => {
       const card = document.createElement('div');
       card.className = 'glass-card glass-card-hover p-4 sm:p-5 rounded-2xl flex flex-col justify-between border border-[var(--border)] group relative min-w-0 overflow-hidden';
 
@@ -147,7 +252,7 @@
             <span>Перейти к смете</span>
             <span>→</span>
           </a>
-          <button type="button" data-delete-id="${safeId}" class="text-[var(--text-muted)] hover:text-rose-400 p-1.5 transition-colors flex-shrink-0" title="Удалить запись">
+          <button type="button" data-delete-id="${safeId}" class="text-[var(--text-muted)] hover:text-[var(--accent-2)] p-1.5 transition-colors flex-shrink-0 cursor-pointer" title="Удалить запись" aria-label="Удалить запись">
             ✕
           </button>
         </div>
@@ -164,7 +269,104 @@
       }
 
       cardsContainer.appendChild(card);
+
+      // Populate clean A4 print sheet row
+      if (printTbody) {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td style="border: 1px solid #cbd5e1; padding: 6px 8px; vertical-align: top; font-weight: 700;">${idx + 1}</td>
+          <td style="border: 1px solid #cbd5e1; padding: 6px 8px; vertical-align: top;">
+            <div style="font-weight: 700;">${safeTitle}</div>
+            <div style="font-size: 8.5pt; color: #475569; margin-top: 2px;">${safeCalcName}</div>
+          </td>
+          <td style="border: 1px solid #cbd5e1; padding: 6px 8px; vertical-align: top;">${safeSummary}</td>
+          <td style="border: 1px solid #cbd5e1; padding: 6px 8px; vertical-align: top; font-size: 8.5pt; color: #475569;">${safeDate}</td>
+        `;
+        printTbody.appendChild(tr);
+      }
     });
+
+    if (exportPdfBtn) {
+      exportPdfBtn.onclick = async () => {
+        const currentList = getSavedCalculations();
+        if (currentList.length === 0) return;
+        exportPdfBtn.disabled = true;
+        if (exportPdfLabel) exportPdfLabel.textContent = 'Создаю PDF...';
+        try {
+          await exportMyHousePdf(currentList);
+          if (exportPdfLabel) exportPdfLabel.textContent = '✓ PDF готов';
+          setTimeout(() => {
+            if (exportPdfLabel) exportPdfLabel.textContent = 'Скачать PDF';
+          }, 2500);
+        } catch {
+          if (exportPdfLabel) exportPdfLabel.textContent = 'Скачать PDF';
+          showStatus('Не удалось сформировать PDF — используйте кнопку «Печать A4».');
+        } finally {
+          exportPdfBtn.disabled = false;
+        }
+      };
+    }
+
+    if (printSmetaBtn) {
+      printSmetaBtn.onclick = () => {
+        document.body.classList.add('printing-my-house');
+        const cleanup = () => {
+          document.body.classList.remove('printing-my-house');
+          window.removeEventListener('afterprint', cleanup);
+        };
+        window.addEventListener('afterprint', cleanup);
+        window.print();
+        setTimeout(cleanup, 2000);
+      };
+    }
+
+    if (exportCsvBtn) {
+      exportCsvBtn.onclick = () => {
+        downloadCalculationsCsv();
+        showStatus('Файл сметы Excel (.csv) скачан.');
+      };
+    }
+
+    if (copyTextBtn) {
+      copyTextBtn.onclick = async () => {
+        const txt = generateCalculationsText(getSavedCalculations());
+        if (!txt) return;
+        try {
+          await navigator.clipboard.writeText(txt);
+          if (copyTextLabel) copyTextLabel.textContent = '✓ Скопировано';
+          setTimeout(() => {
+            if (copyTextLabel) copyTextLabel.textContent = 'Текстом';
+          }, 2200);
+        } catch {
+          showStatus('Не удалось скопировать — используйте «Скачать PDF» или «Excel».');
+        }
+      };
+    }
+
+    if (backupJsonBtn) {
+      backupJsonBtn.onclick = () => {
+        downloadCalculationsJson();
+        showStatus('Резервная копия «Мой дом» (.json) сохранена.');
+      };
+    }
+
+    if (importJsonBtn && importJsonInput) {
+      importJsonBtn.onclick = () => importJsonInput.click();
+      importJsonInput.onchange = async () => {
+        const file = importJsonInput.files?.[0];
+        if (!file) return;
+        try {
+          const text = await file.text();
+          const res = importCalculationsJson(text);
+          renderRecentCalculations();
+          showStatus(`Импортировано расчётов: ${res.imported} (всего в «Мой дом»: ${res.total}).`);
+        } catch (err) {
+          showStatus(err instanceof Error ? err.message : 'Ошибка чтения файла резервной копии.');
+        } finally {
+          importJsonInput.value = '';
+        }
+      };
+    }
 
     if (clearBtn) {
       clearBtn.onclick = () => {
@@ -172,18 +374,6 @@
           clearAllCalculations();
           renderRecentCalculations();
         }
-      };
-    }
-
-    if (exportCsvBtn) {
-      exportCsvBtn.onclick = () => {
-        downloadCalculationsCsv();
-      };
-    }
-
-    if (printSmetaBtn) {
-      printSmetaBtn.onclick = () => {
-        window.print();
       };
     }
   }
