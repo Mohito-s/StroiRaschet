@@ -65,15 +65,19 @@ export async function onRequestGet(context: PagesContextLike<AdminEnv>): Promise
     return json({ ok: false, error: 'FEEDBACK_KV binding is not configured' }, 503);
   }
 
-  const list = await env.FEEDBACK_KV.list({ prefix: 'fb:', limit: 100 });
-  const items: (FeedbackRecord & { key: string })[] = [];
+  const list = await env.FEEDBACK_KV.list({ prefix: 'fb:', limit: 200 });
+  const items: (FeedbackRecord & { key: string; source: 'web' | 'email' })[] = [];
 
   for (const k of list.keys) {
     const raw = await env.FEEDBACK_KV.get(k.name);
     if (!raw) continue;
     try {
       const parsed = JSON.parse(raw) as FeedbackRecord;
-      items.push({ ...parsed, key: k.name });
+      items.push({
+        ...parsed,
+        source: parsed.source === 'email' ? 'email' : 'web',
+        key: k.name
+      });
     } catch {
       // skip corrupted record
     }
@@ -81,7 +85,37 @@ export async function onRequestGet(context: PagesContextLike<AdminEnv>): Promise
 
   // Новые сверху
   items.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  return json({ ok: true, count: items.length, items });
+
+  const pageCounts = new Map<string, number>();
+  let newCount = 0;
+  let webCount = 0;
+  let emailCount = 0;
+
+  for (const item of items) {
+    if (item.status === 'new') newCount += 1;
+    if (item.source === 'email') emailCount += 1;
+    else webCount += 1;
+    const label = item.pageTitle || item.pageUrl || 'Без страницы';
+    pageCounts.set(label, (pageCounts.get(label) || 0) + 1);
+  }
+
+  const topPages = Array.from(pageCounts.entries())
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 8)
+    .map(([page, count]) => ({ page, count }));
+
+  return json({
+    ok: true,
+    count: items.length,
+    stats: {
+      total: items.length,
+      newCount,
+      webCount,
+      emailCount,
+      topPages
+    },
+    items
+  });
 }
 
 export async function onRequestPatch(context: PagesContextLike<AdminEnv>): Promise<Response> {

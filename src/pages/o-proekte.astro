@@ -85,9 +85,11 @@ const breadcrumbs = [
             <a href={`mailto:${CONTACT_EMAIL}`} class="btn-primary text-xs">
               Написать на почту
             </a>
-            <a href={TELEGRAM_URL} target="_blank" rel="noopener noreferrer" class="btn-secondary text-xs">
-              Telegram
-            </a>
+            {TELEGRAM_URL && (
+              <a href={TELEGRAM_URL} target="_blank" rel="noopener noreferrer" class="btn-secondary text-xs">
+                Telegram
+              </a>
+            )}
           </div>
         </div>
       </article>

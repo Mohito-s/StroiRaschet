@@ -7,7 +7,42 @@
 import type { ArticleItem } from '../../data/articles';
 import { SITE_URL, TELEGRAM_URL } from '../../config/site';
 
-export type SeedingPlatform = 'dzen' | 'pikabu' | 'vc' | 'vk' | 'telegram';
+export type SeedingPlatform = 'dzen' | 'pikabu' | 'vc' | 'vk' | 'ok' | 'telegraph' | 'telegram';
+
+export function getArticleCoverUrl(article: ArticleItem): string {
+  return `${SITE_URL}/og/${article.slug}.png`;
+}
+
+/**
+ * Нормализует Telegram chat_id для Bot API:
+ * - "https://t.me/StroyRaschetGroup" -> "@StroyRaschetGroup"
+ * - "t.me/Stroiraschet/" -> "@Stroiraschet"
+ * - "StroyRaschetGroup" -> "@StroyRaschetGroup"
+ * - "@Stroiraschet" -> "@Stroiraschet"
+ * - "-1001234567890" -> "-1001234567890"
+ */
+export function normalizeTelegramChatId(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return '';
+  if (/^-?\d+$/.test(trimmed)) return trimmed;
+
+  const withoutProto = trimmed
+    .replace(/^https?:\/\//i, '')
+    .replace(/^(www\.)?(t\.me|telegram\.me)\//i, '')
+    .replace(/\/.*$/, '')
+    .trim();
+
+  if (!withoutProto) return '';
+  if (/^-?\d+$/.test(withoutProto)) return withoutProto;
+  return withoutProto.startsWith('@') ? withoutProto : `@${withoutProto}`;
+}
+
+function resolveTelegramChannelUrl(): string {
+  if (typeof process !== 'undefined' && process.env?.PUBLIC_TG_CHANNEL_URL) {
+    return process.env.PUBLIC_TG_CHANNEL_URL;
+  }
+  return TELEGRAM_URL;
+}
 
 // Типовые предзаполненные примеры (через URL-параметры syncUrlParams) —
 // читатель кликает из статьи и сразу видит расчёт реального дома, а не пустую форму.
@@ -220,6 +255,9 @@ export function formatVkPost(article: ArticleItem): string {
     '',
     `📖 Полная методика, таблицы и FAQ:`,
     articleUrl,
+    ...(resolveTelegramChannelUrl()
+      ? ['', `📣 Короткие разборы ошибок по СП/ГОСТ и новые калькуляторы — в нашем канале: ${resolveTelegramChannelUrl()}`]
+      : []),
     '',
     '💬 Пишите в комментариях, с какими ошибками сталкивались на стройке и какой калькулятор добавить следующим!',
     '',
@@ -227,13 +265,122 @@ export function formatVkPost(article: ArticleItem): string {
   ].join('\n');
 }
 
+export function formatOkPost(article: ArticleItem): {
+  text: string;
+  calcUrl: string;
+  articleUrl: string;
+} {
+  const calcUrl = buildCalcSeedUrl(article, 'ok');
+  const articleUrl = buildArticleSeedUrl(article, 'ok');
+  const topMistakes = article.mistakes
+    .slice(0, 3)
+    .map((m, i) => `${i + 1}) ${m.title} (${m.cost})`)
+    .join('\n');
+
+  const text = [
+    `📐 ${article.title}`,
+    `Нормы: ${article.normCode}`,
+    '',
+    article.summary,
+    '',
+    '⚠️ 3 частые ошибки при строительстве:',
+    topMistakes,
+    '',
+    `🧮 Бесплатный калькулятор под ваши размеры (без регистрации): ${calcUrl}`,
+    `📖 Подробная статья и таблицы: ${articleUrl}`,
+    '',
+    'Сохраняйте пост, чтобы не потерять перед закупкой материалов!'
+  ].join('\n');
+
+  return { text, calcUrl, articleUrl };
+}
+
+export interface TelegraphNode {
+  tag: string;
+  attrs?: Record<string, string>;
+  children?: (string | TelegraphNode)[];
+}
+
+export function buildTelegraphNodes(article: ArticleItem): TelegraphNode[] {
+  const calcUrl = buildCalcSeedUrl(article, 'telegraph');
+  const articleUrl = buildArticleSeedUrl(article, 'telegraph');
+  const coverUrl = getArticleCoverUrl(article);
+
+  const nodes: TelegraphNode[] = [
+    {
+      tag: 'figure',
+      children: [
+        { tag: 'img', attrs: { src: coverUrl } },
+        { tag: 'figcaption', children: [`${article.normCode} · ${article.categoryLabel}`] }
+      ]
+    },
+    { tag: 'p', children: [article.summary] },
+    { tag: 'h3', children: ['3 частые ошибки и их финансовая цена'] },
+    {
+      tag: 'ul',
+      children: article.mistakes.map((m) => ({
+        tag: 'li',
+        children: [
+          { tag: 'strong', children: [`${m.title} (${m.cost}): `] },
+          m.desc
+        ]
+      }))
+    }
+  ];
+
+  if (article.tableData && article.tableData.rows.length > 0) {
+    nodes.push({ tag: 'h3', children: [`Справочные данные (${article.normCode})`] });
+    nodes.push({
+      tag: 'ul',
+      children: article.tableData.rows.slice(0, 8).map((row) => ({
+        tag: 'li',
+        children: [row.join(' — ')]
+      }))
+    });
+  }
+
+  nodes.push(
+    { tag: 'h3', children: ['Посчитать под свой объект'] },
+    {
+      tag: 'p',
+      children: [
+        'Интерактивный калькулятор с предзаполненным примером: ',
+        { tag: 'a', attrs: { href: calcUrl }, children: [article.relatedCalculator.title] }
+      ]
+    },
+    {
+      tag: 'p',
+      children: [
+        'Полная версия статьи с таблицами и FAQ: ',
+        { tag: 'a', attrs: { href: articleUrl }, children: [article.title] }
+      ]
+    },
+    ...(resolveTelegramChannelUrl()
+      ? [
+          {
+            tag: 'p',
+            children: [
+              'Канал с разборами строительных ошибок: ',
+              { tag: 'a', attrs: { href: resolveTelegramChannelUrl() }, children: [resolveTelegramChannelUrl()] }
+            ]
+          }
+        ]
+      : [])
+  );
+
+  return nodes;
+}
+
 export function formatTelegramPost(article: ArticleItem): {
   html: string;
+  captionHtml: string;
+  coverUrl: string;
   calcUrl: string;
   articleUrl: string;
 } {
   const calcUrl = buildCalcSeedUrl(article, 'telegram');
   const articleUrl = buildArticleSeedUrl(article, 'telegram');
+  const coverUrl = getArticleCoverUrl(article);
 
   const topMistakes = article.mistakes
     .slice(0, 3)
@@ -251,9 +398,30 @@ export function formatTelegramPost(article: ArticleItem): {
     '',
     `🧮 <a href="${calcUrl}">Открыть готовый расчёт в калькуляторе</a>`,
     `📖 <a href="${articleUrl}">Читать полную методику и таблицы</a>`,
-    '',
-    `💬 Есть замечания по формулам? Пишите в комментариях или в ${escapeTgHtml(TELEGRAM_URL)}`
+    ...(resolveTelegramChannelUrl()
+      ? ['', `💬 Замечания по формулам и новые калькуляторы — в ${escapeTgHtml(resolveTelegramChannelUrl())}`]
+      : [])
   ].join('\n');
 
-  return { html, calcUrl, articleUrl };
+  // Компактная подпись строго <= 1000 символов (лимит Telegram sendPhoto caption = 1024)
+  const compactMistakes = article.mistakes
+    .slice(0, 3)
+    .map((m, i) => `${i + 1}. <b>${escapeTgHtml(m.title)}</b> (${escapeTgHtml(m.cost)})`)
+    .join('\n');
+
+  const captionHtml = [
+    `📐 <b>${escapeTgHtml(article.title)}</b>`,
+    `<code>${escapeTgHtml(article.normCode)}</code>`,
+    '',
+    escapeTgHtml(article.summary.slice(0, 240)),
+    '',
+    '⚠️ <b>Частые ошибки:</b>',
+    compactMistakes,
+    '',
+    `👇 Расчёт с примером и полная статья — по кнопкам ниже`
+  ]
+    .join('\n')
+    .slice(0, 1000);
+
+  return { html, captionHtml, coverUrl, calcUrl, articleUrl };
 }

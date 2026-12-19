@@ -73,7 +73,8 @@ function checkSeo(): void {
     const content = fs.readFileSync(file, 'utf-8');
     const is404 = relativePath.includes('404');
     const isOffline = relativePath.includes('offline');
-    const isServicePage = is404 || isOffline;
+    const isAdmin = relativePath.startsWith('admin/') || relativePath === 'admin.html';
+    const isServicePage = is404 || isOffline || isAdmin;
     let pageUrlPath = '/' + relativePath.replace(/index\.html$/, '').replace(/\.html$/, '');
     if (!pageUrlPath.endsWith('/')) pageUrlPath += '/';
 

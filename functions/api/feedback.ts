@@ -27,11 +27,16 @@ interface PagesContextLike<E> {
 
 export type FeedbackTopic = 'error' | 'idea' | 'review' | 'other';
 
+export type FeedbackSource = 'web' | 'email';
+
 export interface FeedbackRecord {
   id: string;
+  source?: FeedbackSource;
   topic: FeedbackTopic;
   message: string;
   contact: string;
+  fromEmail?: string;
+  subject?: string;
   pageUrl: string;
   pageTitle: string;
   status: 'new' | 'in_progress' | 'done' | 'archived';
@@ -99,6 +104,7 @@ export async function onRequestPost(context: PagesContextLike<FeedbackEnv>): Pro
   const id = `${now.getTime()}-${Math.random().toString(36).slice(2, 8)}`;
   const record: FeedbackRecord = {
     id,
+    source: 'web',
     topic,
     message,
     contact,

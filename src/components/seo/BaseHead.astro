@@ -69,11 +69,7 @@ const fullTitle = (title.includes(SITE_NAME) || title.length > 55) ? title : `${
 <meta name="twitter:description" content={description} />
 <meta name="twitter:image" content={ogImage} />
 
-<!-- Font Optimization: Inter with font-display: swap and preload -->
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&display=swap" />
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&display=swap" />
+<!-- Zero-network native system UI typography (instant LCP, no Google Fonts blocking in RF) -->
 
 <!-- Search Engine Verification -->
 {YANDEX_VERIFICATION && YANDEX_VERIFICATION !== 'yandex_verification_token_placeholder' && (

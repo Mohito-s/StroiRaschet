@@ -1,0 +1,38 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import AdminDashboard, { type SeedingPackItem } from '../../components/admin/AdminDashboard';
+import { ARTICLES_LIST } from '../../data/articles';
+import { SITE_URL } from '../../config/site';
+import {
+  formatDzenArticle,
+  formatOkPost,
+  formatPikabuPost,
+  formatVcPost,
+  formatVkPost
+} from '../../lib/seo/seeding';
+
+const seedingPacks: SeedingPackItem[] = [...ARTICLES_LIST]
+  .sort((a, b) => b.publishDate.localeCompare(a.publishDate))
+  .map((article) => ({
+    slug: article.slug,
+    title: article.title,
+    normCode: article.normCode,
+    categoryLabel: article.categoryLabel,
+    publishDate: article.publishDate,
+    pikabu: formatPikabuPost(article),
+    vc: formatVcPost(article),
+    dzen: formatDzenArticle(article),
+    vk: formatVkPost(article),
+    ok: formatOkPost(article).text
+  }));
+---
+
+<BaseLayout
+  title="Кабинет управления — СтройРасчёт"
+  description="Служебный кабинет управления обращениями, посевами и аналитикой СтройРасчёт."
+  robots="noindex, nofollow"
+>
+  <section class="max-w-6xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8 sm:py-10 flex-grow">
+    <AdminDashboard client:load seedingPacks={seedingPacks} siteUrl={SITE_URL} />
+  </section>
+</BaseLayout>

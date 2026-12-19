@@ -14,8 +14,10 @@
     "check:types": "astro sync && tsc --noEmit",
     "check:seo": "tsx scripts/check-seo.ts",
     "seo:indexnow": "tsx scripts/ping-indexnow.ts",
+    "og:generate": "tsx scripts/generate-og-covers.ts",
     "seed:pack": "tsx scripts/generate-seeding.ts",
-    "tg:autopost": "tsx scripts/autopost-telegram.ts",
+    "publish:all": "tsx scripts/publish-all.ts",
+    "tg:autopost": "tsx scripts/publish-all.ts --only=telegram",
     "deploy:cf": "npm run build && npx wrangler pages deploy dist --project-name=stroyraschet --branch=main"
   },
   "dependencies": {

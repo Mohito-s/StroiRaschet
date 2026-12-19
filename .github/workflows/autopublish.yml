@@ -1,0 +1,79 @@
+name: Multi-Platform SEO Auto-Publisher
+
+on:
+  # 1. Автопубликация по расписанию: Пн, Ср, Пт в 07:00 UTC (10:00 МСК)
+  # Работает в облаке GitHub (вне РФ — Telegram API, VK, OK, Telegraph и IndexNow доступны 24/7 без нагрузки на VPN-сервер)
+  schedule:
+    - cron: '0 7 * * 1,3,5'
+
+  # 2. Автоматический анонс самой новой статьи + пинг IndexNow при пуше в src/data/articles.ts
+  push:
+    branches:
+      - main
+    paths:
+      - 'src/data/articles.ts'
+
+  # 3. Ручной запуск в 1 клик из вкладки Actions в GitHub
+  workflow_dispatch:
+    inputs:
+      slug:
+        description: 'Slug статьи (пусто = автовыбор; или "latest" для самой новой)'
+        required: false
+        default: ''
+      only:
+        description: 'Площадки через запятую (all | telegram | vk | ok | telegraph | indexnow)'
+        required: false
+        default: 'all'
+      dry_run:
+        description: 'Тестовый прогон без реальной отправки'
+        type: boolean
+        default: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22 LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run Multi-Platform Auto-Publisher
+        env:
+          TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
+          TG_CHANNEL_ID: ${{ secrets.TG_CHANNEL_ID }}
+          TG_GROUP_ID: ${{ secrets.TG_GROUP_ID }}
+          VK_ACCESS_TOKEN: ${{ secrets.VK_ACCESS_TOKEN }}
+          VK_GROUP_ID: ${{ secrets.VK_GROUP_ID }}
+          OK_ACCESS_TOKEN: ${{ secrets.OK_ACCESS_TOKEN }}
+          OK_APP_PUBLIC_KEY: ${{ secrets.OK_APP_PUBLIC_KEY }}
+          OK_APP_SECRET_KEY: ${{ secrets.OK_APP_SECRET_KEY }}
+          OK_GROUP_ID: ${{ secrets.OK_GROUP_ID }}
+          TELEGRAPH_ACCESS_TOKEN: ${{ secrets.TELEGRAPH_ACCESS_TOKEN }}
+          INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
+        run: |
+          ARGS=""
+          if [ "${{ github.event_name }}" = "push" ]; then
+            ARGS="--latest"
+          elif [ "${{ github.event.inputs.slug }}" = "latest" ]; then
+            ARGS="--latest"
+          elif [ "${{ github.event.inputs.slug }}" != "" ]; then
+            ARGS="--slug=${{ github.event.inputs.slug }}"
+          fi
+
+          if [ "${{ github.event.inputs.only }}" != "" ] && [ "${{ github.event.inputs.only }}" != "all" ]; then
+            ARGS="$ARGS --only=${{ github.event.inputs.only }}"
+          fi
+
+          if [ "${{ github.event.inputs.dry_run }}" = "true" ]; then
+            ARGS="$ARGS --dry-run"
+          fi
+
+          npm run publish:all -- $ARGS

@@ -50,29 +50,31 @@ const breadcrumbs = [
           </div>
         </a>
 
-        <!-- Telegram -->
-        <a
-          href={TELEGRAM_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          class="glass-card glass-card-hover p-6 rounded-2xl border border-[var(--border)] flex items-start gap-4 group"
-        >
-          <div class="w-12 h-12 rounded-xl bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform">
-            <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="m22 2-7 20-4-9-9-4Z"/>
-              <path d="M22 2 11 13"/>
-            </svg>
-          </div>
-          <div class="space-y-1">
-            <span class="text-xs uppercase font-bold tracking-wider text-[var(--text-muted)]">Telegram</span>
-            <div class="text-base font-semibold text-[var(--text)] group-hover:text-cyan-300 transition-colors">
-              Канал / Связь
+        <!-- Telegram (показывается при заданном PUBLIC_TG_CHANNEL_URL в env) -->
+        {TELEGRAM_URL && (
+          <a
+            href={TELEGRAM_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="glass-card glass-card-hover p-6 rounded-2xl border border-[var(--border)] flex items-start gap-4 group"
+          >
+            <div class="w-12 h-12 rounded-xl bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="m22 2-7 20-4-9-9-4Z"/>
+                <path d="M22 2 11 13"/>
+              </svg>
             </div>
-            <p class="text-xs text-[var(--text-muted)]">
-              Быстрые сообщения и новости обновлений
-            </p>
-          </div>
-        </a>
+            <div class="space-y-1">
+              <span class="text-xs uppercase font-bold tracking-wider text-[var(--text-muted)]">Telegram</span>
+              <div class="text-base font-semibold text-[var(--text)] group-hover:text-cyan-300 transition-colors">
+                Канал / Связь
+              </div>
+              <p class="text-xs text-[var(--text-muted)]">
+                Быстрые сообщения и новости обновлений
+              </p>
+            </div>
+          </a>
+        )}
       </div>
 
       <!-- No form disclaimer -->

@@ -30,7 +30,9 @@ export const GET: APIRoute = () => {
       const calcUrl = `${SITE_URL}/kalkulyatory/${article.relatedCalculator.slug}/?utm_source=rss&utm_medium=feed&utm_campaign=${encodeURIComponent(article.slug)}`;
       const pubDate = new Date(`${article.publishDate}T09:00:00+03:00`).toUTCString();
 
+      const coverUrl = `${SITE_URL}/og/${article.slug}.png`;
       const fullHtml = [
+        `<figure><img src="${coverUrl}" alt="${escapeXml(article.title)}" /></figure>`,
         `<p>${article.summary}</p>`,
         article.contentHtml,
         `<p><strong>Интерактивный инструмент:</strong> <a href="${calcUrl}">${article.relatedCalculator.title}</a></p>`
@@ -43,6 +45,7 @@ export const GET: APIRoute = () => {
       <pubDate>${pubDate}</pubDate>
       <author>${escapeXml(article.author.name)}</author>
       <category>${escapeXml(article.categoryLabel)}</category>
+      <enclosure url="${escapeXml(coverUrl)}" length="90000" type="image/png" />
       <description>${escapeXml(article.metaDescription)}</description>
       <content:encoded>${wrapCdata(fullHtml)}</content:encoded>
     </item>`;

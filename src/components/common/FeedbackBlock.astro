@@ -1,5 +1,5 @@
 ---
-import { FEEDBACK_ENDPOINT, CONTACT_EMAIL, SITE_URL } from '../../config/site';
+import { FEEDBACK_ENDPOINT, CONTACT_EMAIL, SITE_URL, TELEGRAM_URL, TELEGRAM_GROUP_URL, VK_GROUP_URL, OK_GROUP_URL } from '../../config/site';
 
 export interface Props {
   pageTitle: string;
@@ -61,6 +61,57 @@ const mailtoHref = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(`Обр
       </a>
     </div>
   </div>
+
+  <!-- Community subscription bar (renders only when at least one public community URL is set in env) -->
+  {(TELEGRAM_URL || TELEGRAM_GROUP_URL || VK_GROUP_URL || OK_GROUP_URL) && (
+    <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-[var(--surface-hover)] border border-[var(--border)]">
+      <p class="text-xs text-[var(--text-muted)]">
+        <strong class="text-[var(--text)]">Разборы ошибок по СП/ГОСТ и новые калькуляторы:</strong> подписывайтесь, чтобы не потерять инструмент перед стройкой.
+      </p>
+      <div class="flex flex-wrap items-center gap-2">
+        {TELEGRAM_URL && (
+          <a
+            href={TELEGRAM_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="px-3.5 py-2 rounded-xl bg-[var(--accent)]/15 border border-[var(--accent)]/40 text-[var(--accent)] hover:bg-[var(--accent)] hover:text-[var(--btn-text)] text-xs font-bold transition-all min-h-[40px] inline-flex items-center gap-1.5"
+          >
+            <span>Канал в Telegram</span>
+          </a>
+        )}
+        {TELEGRAM_GROUP_URL && (
+          <a
+            href={TELEGRAM_GROUP_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="px-3.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] hover:border-[var(--accent)] text-[var(--text)] text-xs font-bold transition-all min-h-[40px] inline-flex items-center gap-1.5"
+          >
+            <span>Чат строителей</span>
+          </a>
+        )}
+        {VK_GROUP_URL && (
+          <a
+            href={VK_GROUP_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="px-3.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] hover:border-[var(--accent)] text-[var(--text)] text-xs font-bold transition-all min-h-[40px] inline-flex items-center gap-1.5"
+          >
+            <span>Группа ВК</span>
+          </a>
+        )}
+        {OK_GROUP_URL && (
+          <a
+            href={OK_GROUP_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="px-3.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] hover:border-[var(--accent)] text-[var(--text)] text-xs font-bold transition-all min-h-[40px] inline-flex items-center gap-1.5"
+          >
+            <span>Группа ОК</span>
+          </a>
+        )}
+      </div>
+    </div>
+  )}
 
   <!-- Lightweight Feedback Form -> POST /api/feedback (Cloudflare Pages Function) -->
   <form class="space-y-3.5" data-feedback-form novalidate>

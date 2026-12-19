@@ -77,8 +77,8 @@ export default defineConfig({
     preact(),
     sitemap({
       filter: (page) => {
-        // Exclude unverified pages, preview color params, or error pages
-        if (page.includes('/404') || page.includes('?')) return false;
+        // Exclude unverified pages, admin panel, preview color params, or error pages
+        if (page.includes('/404') || page.includes('/admin') || page.includes('?')) return false;
         if (UNVERIFIED_CALCULATOR_SLUGS.some((slug) => page.includes(slug))) return false;
         return true;
       },
