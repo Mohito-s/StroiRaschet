@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { ARTICLES_LIST } from '../src/data/articles';
+import { SITE_URL } from '../src/config/site';
 import {
   buildCalcSeedUrl,
   buildTelegraphNodes,
@@ -19,7 +20,7 @@ describe('Seeding & content distribution formatter', () => {
   it('builds valid UTM-tagged calculator URLs with prefilled presets', () => {
     const url = buildCalcSeedUrl(sample, 'pikabu');
     const parsed = new URL(url);
-    expect(parsed.origin).toBe('https://stroyraschet.ru');
+    expect(parsed.origin).toBe(SITE_URL);
     expect(parsed.pathname).toBe(`/kalkulyatory/${sample.relatedCalculator.slug}/`);
     expect(parsed.searchParams.get('utm_source')).toBe('pikabu');
     expect(parsed.searchParams.get('utm_campaign')).toBe(sample.slug);

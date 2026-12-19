@@ -4,8 +4,10 @@ import preact from '@astrojs/preact';
 import sitemap from '@astrojs/sitemap';
 import { UNVERIFIED_CALCULATOR_SLUGS } from './src/data/calculators.ts';
 
+const SITE_URL = (process.env.PUBLIC_SITE_URL || 'https://stroyraschet-8fu.pages.dev').replace(/\/$/, '');
+
 export default defineConfig({
-  site: 'https://stroyraschet.ru',
+  site: SITE_URL,
   output: 'static',
   server: {
     host: true,
@@ -88,7 +90,7 @@ export default defineConfig({
           item.url = `${item.url}/`;
         }
         item.changefreq = 'weekly';
-        item.priority = item.url === 'https://stroyraschet.ru/' ? 1.0 : 0.8;
+        item.priority = item.url === `${SITE_URL}/` ? 1.0 : 0.8;
         return item;
       }
     })

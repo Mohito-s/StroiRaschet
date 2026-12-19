@@ -1,4 +1,6 @@
 ---
+import { SITE_URL } from '../../config/site';
+
 export interface BreadcrumbItem {
   name: string;
   item: string;
@@ -30,7 +32,7 @@ const { items } = Astro.props;
         {idx === items.length - 1 ? (
           <span itemprop="name" class="text-[var(--accent)] font-semibold" aria-current="page">
             {crumb.name}
-            <meta itemprop="item" content={crumb.item.startsWith('http') ? crumb.item : `https://stroyraschet.ru${crumb.item}`} />
+            <meta itemprop="item" content={crumb.item.startsWith('http') ? crumb.item : `${SITE_URL}${crumb.item}`} />
           </span>
         ) : (
           <a href={crumb.item} itemprop="item" class="text-[var(--text-muted)] hover:text-[var(--text)] transition-colors">

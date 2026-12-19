@@ -1,10 +1,15 @@
-export const SITE_NAME = 'СтройРасчёт';
-export const SITE_TAGLINE = 'Строительные калькуляторы онлайн по СП и ГОСТ';
-export const SITE_URL = 'https://stroyraschet.ru';
-export const SITE_DESCRIPTION = 'Профессиональные и точные строительные калькуляторы для фундамента, стен, кровли, пиломатериалов и инженерных систем. Расчёты строго по СП и ГОСТ.';
-
 // SEO, Analytics & Social Channels (можно переопределять через env в Cloudflare Pages / GitHub)
 const env = (import.meta as { env?: Record<string, string | undefined> }).env ?? {};
+const nodeEnv = typeof process !== 'undefined' ? process.env : {};
+
+export const SITE_NAME = 'СтройРасчёт';
+export const SITE_TAGLINE = 'Строительные калькуляторы онлайн по СП и ГОСТ';
+export const SITE_URL = (
+  env.PUBLIC_SITE_URL ||
+  nodeEnv.PUBLIC_SITE_URL ||
+  'https://stroyraschet-8fu.pages.dev'
+).replace(/\/$/, '');
+export const SITE_DESCRIPTION = 'Профессиональные и точные строительные калькуляторы для фундамента, стен, кровли, пиломатериалов и инженерных систем. Расчёты строго по СП и ГОСТ.';
 
 // Contacts & Community (публичные ссылки задаются через env, не хардкодятся в репозитории)
 export const CONTACT_EMAIL = 'contact@stroyraschet.ru';

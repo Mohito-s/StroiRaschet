@@ -1,4 +1,4 @@
-# robots.txt для СтройРасчёт (https://stroyraschet.ru)
+# robots.txt для СтройРасчёт (https://stroyraschet-8fu.pages.dev)
 
 User-agent: *
 Allow: /
@@ -56,4 +56,4 @@ User-agent: CCBot
 Allow: /
 
 # Карта сайта
-Sitemap: https://stroyraschet.ru/sitemap-index.xml
+Sitemap: https://stroyraschet-8fu.pages.dev/sitemap-index.xml
