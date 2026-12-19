@@ -735,3 +735,21 @@ html.has-scroll-reveal .scroll-reveal.is-revealed {
     color: #0f172a !important;
   }
 }
+
+/* ============================================================================
+   MINI APP MODE (Telegram Mini Apps & MAX Mini Apps / ?miniapp=1 preview)
+   Компактный нативный режим внутри WebView мессенджеров:
+   скрываем тяжёлый SEO-подвал и cookie-баннер, уважаем viewport мессенджера.
+   ============================================================================ */
+html[data-miniapp] body {
+  min-height: var(--tg-viewport-stable-height, 100svh);
+}
+
+html[data-miniapp] footer,
+html[data-miniapp] #cookie-banner {
+  display: none !important;
+}
+
+html[data-miniapp] main#main-content {
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 5.25rem);
+}

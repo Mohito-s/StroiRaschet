@@ -81,6 +81,17 @@ const themeColorPairs = Object.entries(THEME_PRESETS)
             var bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
             if (bg) meta.setAttribute('content', bg);
           }
+          // Сохраняем флаг Mini App (Telegram / MAX / ?miniapp=1) без мигания при переходах ClientRouter
+          var miniHost = window.__miniAppHost;
+          if (!miniHost) {
+            var q = (window.location.search || '') + '&' + (window.location.hash || '');
+            if (/tgWebAppData=|tgWebAppPlatform=|tgWebAppStartParam=/i.test(q)) miniHost = 'telegram';
+            else if (/WebAppData=|WebAppPlatform=|max_app=1/i.test(q)) miniHost = 'max';
+            else if (/(?:^|[?&])miniapp=1(?:&|$)/i.test(window.location.search || '')) miniHost = 'preview';
+          }
+          if (miniHost && miniHost !== 'browser') {
+            document.documentElement.setAttribute('data-miniapp', miniHost);
+          }
         } catch(e) {}
       }
       restoreTheme();
@@ -148,6 +159,8 @@ const themeColorPairs = Object.entries(THEME_PRESETS)
 
     <!-- Global Persistent Scene & Transition Controller -->
     <script>
+      import { initMiniAppBridge, applyMiniAppAttribute, syncMiniAppBackButton } from '../lib/miniapp/bridge';
+
       // Code splitting: dynamically import Three.js scene only when needed
       let houseOrbModule: typeof import('../components/HouseOrb') | null = null;
       let isLoadingScene = false;
@@ -222,6 +235,7 @@ const themeColorPairs = Object.entries(THEME_PRESETS)
       // Initialize persistent scene once on initial load (only if on Home or #house-anchor exists)
       function initOnInitialLoad() {
         setupScrollReveal();
+        initMiniAppBridge();
         const needsScene = isHomePagePath(window.location.pathname) || !!document.getElementById('house-anchor');
         if (needsScene) {
           getHouseOrbModule().then(mod => mod?.initGlobalScene());
@@ -237,6 +251,8 @@ const themeColorPairs = Object.entries(THEME_PRESETS)
       // Astro ClientRouter page load hook
       document.addEventListener('astro:page-load', () => {
         setupScrollReveal();
+        applyMiniAppAttribute();
+        syncMiniAppBackButton();
         const currentPath = window.location.pathname;
         const needsScene = isHomePagePath(currentPath) || !!document.getElementById('house-anchor');
         if (needsScene) {
